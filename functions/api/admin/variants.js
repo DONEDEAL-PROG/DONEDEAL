@@ -90,6 +90,7 @@ export async function onRequestPost({request,env}){
    if(!storageOK(b.storage)||typeof b.sku!=='string'||!b.sku.startsWith(b.product_id+'::'))return reply({error:'Invalid variant'},400);
    const old=await env.DB.prepare('SELECT * FROM store_variants WHERE sku=?').bind(b.sku).first();
    if(!old)return reply({error:'Variant not found'},404);
+   if(await env.DB.prepare('SELECT sku FROM store_variant_colors WHERE sku=?').bind(b.sku).first())return reply({error:'Color variants cannot be renamed'},409);
    const newSku=b.product_id+'::'+b.storage.trim();
    if(newSku===b.sku)return reply({ok:true,sku:b.sku});
    // Preserve old SKU for order history, but retire it from sales.
