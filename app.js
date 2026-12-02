@@ -306,13 +306,15 @@ function openVariantPicker(id){
    const available=(liveStock[cartKey(p.id,storage)]||0)>0;
    return `<button type="button" class="variantOption" data-storage="${storage}" onclick="chooseCartVariant(this)" ${available?'':'disabled'}><strong>${storage}</strong><span>${available?money(price):'OUT OF STOCK'}</span></button>`;
  }).join(''):'<div class="variantUnavailable">OUT OF STOCK</div>';
- document.getElementById('variantLabel').textContent='Select storage';
+ document.getElementById('variantLabel').textContent='Select storage / color';
  document.getElementById('variantQty').textContent='1';
  document.getElementById('variantPrice').textContent='Choose an available storage option';
  const confirm=document.getElementById('confirmVariant');
  confirm.disabled=true;
  confirm.textContent=variants.length?'Select storage to continue':'OUT OF STOCK';
  document.getElementById('variantOverlay').classList.add('open');
+ const preferred=Array.from(choices.querySelectorAll('button[data-storage]')).find(el=>!el.disabled&&el.dataset.storage===chosenStorage[id]);
+ if(preferred)chooseCartVariant(preferred);
 }
 
 function chooseCartVariant(button){
