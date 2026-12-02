@@ -89,6 +89,16 @@
     hero.className='dd-mobile-hero';
     hero.setAttribute('aria-label','DONEDEAL featured banner');
     hero.innerHTML='<img src="hero-unified.webp" alt="DONEDEAL featured smartphone collection"><div class="dd-mobile-hero-content"><div><strong>Explore the <em>collection</em></strong><small>Shop your favorite smartphone brands</small></div><div class="dd-hero-benefits"><span>♧ &nbsp; Free Shipping<br>Worldwide</span><span>◇ &nbsp; Secure<br>Payments</span><span>◎ &nbsp; 24/7 Support</span></div><button type="button">Shop now →</button></div>';
+    if(document.documentElement.classList.contains('dd-app-storefront-v2') && matchMedia('(max-width:767px)').matches){
+      document.documentElement.classList.add('dd-app-home-refined');
+      const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href='/pwa/home-refinement.css?v=1';document.head.append(sheet);
+      const searchButton=document.querySelector('.dd-app-search button');
+      if(searchButton)searchButton.innerHTML=icon('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>');
+      const benefits=hero.querySelector('.dd-hero-benefits');
+      benefits.innerHTML='<span>'+icon('<path d="M2 5h13v12H2zM15 9h4l3 4v4h-7"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>')+'<span>Free Shipping<br>Worldwide</span></span><span>'+icon('<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>')+'<span>Secure<br>Payments</span></span><span>'+icon('<path d="M3 14v-3a9 9 0 0 1 18 0v3M3 13h4v6H3zM17 13h4v6h-4zM17 19q0 3-5 3"/>')+'<span>24/7 Support</span></span>';
+      const brands=document.querySelector('.brandBar');
+      if(brands){const heading=document.createElement('h2');heading.className='dd-app-brand-heading';heading.textContent='Shop by brand';brands.before(heading);}
+    }
     hero.querySelector('button').addEventListener('click',()=>{location.href='/shop.html'});
     document.querySelector('main#home>.hero').before(hero);
     const search=document.createElement('a');search.className='dd-mobile-search';search.href='/#shop';search.innerHTML='<span class="dd-mobile-search-label">Search phones, gadgets, accessories…</span>';
