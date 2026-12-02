@@ -30,6 +30,18 @@
    const query=new URLSearchParams(location.search).get('search'),field=document.getElementById('search');if(query&&field){field.value=query;field.dispatchEvent(new Event('input',{bubbles:true}));search.querySelector('input').value=query}
   }
 
+  // Reversible installed-app storefront layer; no commerce logic changes.
+  if(matchMedia('(display-mode: standalone)').matches || navigator.standalone === true){
+   document.documentElement.classList.add('dd-app-storefront-v2');
+   const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href='/pwa/storefront-v2.css?v=1';document.head.append(sheet);
+   if(document.querySelector('main#home>.hero')){
+    const form=document.createElement('form');form.className='dd-app-search';form.setAttribute('role','search');
+    form.innerHTML='<input type="search" aria-label="Search gadgets" placeholder="Search phones, brands, gadgets…"><button type="submit" aria-label="Search">Search</button>';
+    form.addEventListener('submit',e=>{e.preventDefault();const q=form.querySelector('input').value.trim();location.href='/shop.html?search='+encodeURIComponent(q)+'#shop'});
+    document.querySelector('main#home>.hero').before(form);
+   }
+  }
+
   // Keep the existing sidebar and its event handlers; expose its trigger in the mobile header.
   function placeMenu(){
    const trigger=document.querySelector('.dd-menu-trigger'),header=document.querySelector('.dd-mobile-premium-header');
