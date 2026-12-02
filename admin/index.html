@@ -594,6 +594,24 @@ function renderProduct(item) {
     } finally { save.disabled = false; }
   });
   actions.append(availableLabel,save,message,rename,renameMsg);
+  const colorPanel=document.createElement('div');colorPanel.style.cssText='border:1px solid #a94d7c;border-radius:12px;padding:12px;margin:12px 0;display:grid;gap:8px';
+  const colorTitle=document.createElement('strong');colorTitle.textContent='Add Color Variant';
+  const colorLabel=document.createElement('label');colorLabel.textContent='Color name';
+  const colorName=document.createElement('input');colorName.type='text';colorName.maxLength=60;colorName.placeholder='e.g. Cosmic Orange';colorLabel.append(colorName);
+  const hexLabel=document.createElement('label');hexLabel.textContent='Color swatch';
+  const colorHex=document.createElement('input');colorHex.type='color';colorHex.value='#888888';hexLabel.append(colorHex);
+  const colorNote=document.createElement('small');colorNote.textContent='Creates a separate SKU with zero stock, deactivated. Existing stock is not copied.';
+  const colorSave=document.createElement('button');colorSave.type='button';colorSave.textContent='+ Add Color Variant';
+  const colorStatus=document.createElement('small');colorStatus.setAttribute('role','status');
+  colorSave.onclick=async()=>{
+   if(!/^[A-Za-z0-9][A-Za-z0-9 -]{0,59}$/.test(colorName.value.trim())){colorStatus.textContent='Enter a valid color name.';return;}
+   colorSave.disabled=true;colorStatus.textContent='Creating color variant…';
+   try{await adminVariantPost({action:'create_color',product_id:item.sku.split('::')[0],source_sku:item.sku,color_name:colorName.value.trim(),color_hex:colorHex.value});await loadProducts();}
+   catch(e){colorStatus.textContent=e.message;colorSave.disabled=false;}
+  };
+  colorPanel.append(colorTitle,colorLabel,hexLabel,colorNote,colorSave,colorStatus);actions.append(colorPanel);
+  if(item.color_name){rename.disabled=true;renameInput.readOnly=true;renameMsg.textContent='Color variants cannot be renamed; create a replacement instead.';details.textContent='STORAGE • '+item.storage_label+' · COLOR • '+item.color_name;}
+
   const deleteVariant=document.createElement('button');
   deleteVariant.type='button';deleteVariant.className='secondary';
   deleteVariant.textContent='Delete This Storage Variant';
