@@ -150,6 +150,7 @@ const productImages = {};
 const liveStock = {};
 let catalogStockLoaded = false;
 
+const ddColorMeta=Object.create(null);
 async function loadLiveVariants() {
   try {
     const response = await fetch("/api/catalog", {
@@ -203,6 +204,7 @@ async function loadLiveVariants() {
 
       const productId = product.sku.slice(0, separator);
       const variant = product.variant;
+      if(product.color_name && /^#[0-9a-f]{6}$/i.test(product.color_hex||'')) ddColorMeta[product.sku]={name:clean(product.color_name),hex:product.color_hex,storage:clean(product.storage_label),image:/^products\/[0-9a-f-]{36}\.(jpg|png|webp)$/.test(product.image_key||'')?'/api/images/'+product.image_key:null};
       const price = product.price_centavos / 100;
 
       if (!liveVariants[productId]) {
@@ -258,7 +260,7 @@ function render() {
   const sort = document.getElementById('sort').value;
   let data = products.filter(p =>
     (filter === 'All' || p.brand === filter) &&
-    (p.brand + ' ' + p.name + ' ' + p.desc + ' ' + p.spec).toLowerCase().includes(q)
+    q.trim().split(/\s+/).every(term=>(p.brand+' '+p.name+' '+p.desc+' '+p.spec+' '+variantList(p).map(v=>v[0]).join(' ')).toLowerCase().replace(/[^a-z0-9]/g,'').includes(term.replace(/[^a-z0-9]/g,'')))
   );
   if (sort === 'az') data.sort((a,b) => a.name.localeCompare(b.name));
   if (sort === 'brand') data.sort((a,b) => a.brand.localeCompare(b.brand));
@@ -500,8 +502,11 @@ function detail(id){
  closeOverlay();const variants=variantList(p);const selected=selectedVariant(p);
  const specRows=specsFor(p).map(([k,v])=>`<tr><th>${k}</th><td>${v}</td></tr>`).join('');
  const picker=variants.length?`<label class="storageLabel">Choose storage variant<select class="storageSelect" onchange="setDetailVariant('${p.id}',this.value)">${variants.map(([v,price])=>`<option value="${v}" ${selected&&selected[0]===v?'selected':''}>${v} — ₱${price.toLocaleString('en-PH')}</option>`).join('')}</select></label>`:'';
+ const colorOptions=variants.filter(([v])=>ddColorMeta[cartKey(p.id,v)]);
+ const swatches=colorOptions.length?`<div style="margin:16px 0"><strong>Choose color & storage</strong><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${colorOptions.map(([v])=>{const m=ddColorMeta[cartKey(p.id,v)];return `<button type="button" class="outline" data-dd-variant="${v.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}" onclick="setDetailVariant('${p.id}',this.dataset.ddVariant)" aria-pressed="${selected?.[0]===v}" style="padding:8px;border:1px solid ${selected?.[0]===v?'#ed4b8a':'#777'}"><span style="display:inline-block;width:20px;height:20px;border-radius:50%;background:${m.hex};border:1px solid #999;vertical-align:middle"></span> ${m.name} · ${m.storage}${liveStock[cartKey(p.id,v)]>0?'':' · Sold out'}</button>`}).join('')}</div></div>`:'';
+ const detailImage=selected&&ddColorMeta[cartKey(p.id,selected[0])]?.image||productImages[p.id];
  const price=selected?'₱'+selected[1].toLocaleString('en-PH'):'PH SRP not confirmed';
- document.getElementById('detailBody').innerHTML=`<div class="brand">${p.brand} / ${p.tag}</div><h2 style="font-size:30px;margin:8px 0 15px">${p.name}</h2><div class="visual" style="--shade:${shades[p.brand]};height:200px;border-radius:12px">${productImages[p.id] ? `<img src="${productImages[p.id]}" alt="${p.brand} ${p.name}" style="width:100%;height:100%;object-fit:contain;position:relative;z-index:1">` : `<div class="mini"></div>`}</div><p style="color:#eee">${p.desc}</p><h3>Full product specifications</h3><table class="specTable"><tbody>${specRows}</tbody></table>${picker}<div class="detailPrice">${price}</div><div class="detailPriceNote">${selected?`Published Philippine SRP for ${selected[0]} · <a href="${phSources[p.brand]}" target="_blank" rel="noopener">Source</a>`:'A reliable published Philippine SRP for this exact variant was not established. Request a quotation before checkout.'}</div><button class="btn" style="margin-top:18px;width:100%" onclick="add('${p.id}')">Add to Cart</button>`;
+ document.getElementById('detailBody').innerHTML=`<div class="brand">${p.brand} / ${p.tag}</div><h2 style="font-size:30px;margin:8px 0 15px">${p.name}</h2><div class="visual" style="--shade:${shades[p.brand]};height:200px;border-radius:12px">${detailImage ? `<img src="${detailImage}" alt="${p.brand} ${p.name}" style="width:100%;height:100%;object-fit:contain;position:relative;z-index:1">` : `<div class="mini"></div>`}</div><p style="color:#eee">${p.desc}</p><h3>Full product specifications</h3><table class="specTable"><tbody>${specRows}</tbody></table>${swatches}${picker}<div class="detailPrice">${price}</div><div class="detailPriceNote">${selected?`Published Philippine SRP for ${selected[0]} · <a href="${phSources[p.brand]}" target="_blank" rel="noopener">Source</a>`:'A reliable published Philippine SRP for this exact variant was not established. Request a quotation before checkout.'}</div><button class="btn" style="margin-top:18px;width:100%" onclick="add('${p.id}')">Add to Cart</button>`;
  document.getElementById('detailOverlay').classList.add('open');
 }
 function openCheckout(){if(!Object.keys(cart).length){alert('Add a product to your cart first.');return;} window.location.href='checkout.html';}
