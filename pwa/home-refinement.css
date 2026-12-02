@@ -1,0 +1,25 @@
+/* Installed mobile homepage only; revert this PR to restore previous layout. */
+@media(max-width:767px){
+html.dd-app-home-refined.dd-premium-mobile .dd-app-search{position:relative;display:block;margin:10px 16px!important}
+html.dd-app-home-refined.dd-premium-mobile .dd-app-search input{width:100%;padding:10px 50px 10px 14px!important;border:0!important;background:var(--mp-field)!important;border-radius:14px!important;min-height:46px!important;font-size:14px!important}
+html.dd-app-home-refined.dd-premium-mobile .dd-app-search button{position:absolute;right:2px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;background:transparent;color:var(--mp-pink);border:0}
+html.dd-app-home-refined.dd-premium-mobile .dd-app-search svg,html.dd-app-home-refined.dd-premium-mobile .dd-hero-benefits svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+html.dd-app-home-refined.dd-premium-mobile .dd-mobile-hero{margin:8px 16px 12px!important;border:0!important;box-shadow:none!important;overflow:hidden}
+html.dd-app-home-refined.dd-premium-mobile .dd-mobile-hero>img{display:block;width:100%!important;height:clamp(135px,42vw,180px)!important;object-fit:cover!important;object-position:center!important}
+html.dd-app-home-refined.dd-premium-mobile .dd-mobile-hero-content{padding:12px 12px 14px!important;gap:9px!important;background:var(--mp-card)!important}
+html.dd-app-home-refined.dd-premium-mobile .dd-mobile-hero-content strong{font-size:clamp(19px,5.3vw,23px)!important}
+html.dd-app-home-refined.dd-premium-mobile .dd-mobile-hero-content small{font-size:12px!important;margin-top:3px!important}
+html.dd-app-home-refined.dd-premium-mobile .dd-hero-benefits{gap:5px!important;margin:2px 0!important}
+html.dd-app-home-refined.dd-premium-mobile .dd-hero-benefits>span{display:flex!important;flex-direction:column;align-items:center;gap:3px;color:var(--mp-muted)!important}
+html.dd-app-home-refined.dd-premium-mobile .dd-hero-benefits>span>span{font-size:10px!important;line-height:1.25!important}
+html.dd-app-home-refined.dd-premium-mobile .dd-hero-benefits svg{color:var(--mp-pink);width:19px;height:19px}
+html.dd-app-home-refined.dd-premium-mobile .dd-mobile-hero-content>button{width:auto!important;min-width:150px!important;max-width:100%;justify-self:center;margin:0 auto!important;min-height:44px!important;padding:9px 22px!important}
+html.dd-app-home-refined.dd-premium-mobile .dd-app-brand-heading{font:800 17px/1.3 Manrope,system-ui,sans-serif!important;letter-spacing:-.3px!important;margin:16px 16px 8px!important;text-align:left}
+html.dd-app-home-refined.dd-premium-mobile body[data-brand] .dd-app-brand-heading{display:none!important}
+html.dd-app-home-refined.dd-premium-mobile .brandBar{margin:0 0 12px!important;padding:0 16px 6px!important;gap:7px!important}
+html.dd-app-home-refined.dd-premium-mobile .brandBar .brandTile{flex:0 0 76px!important;min-height:54px!important;flex-direction:column!important;gap:4px!important;border:0!important;border-radius:14px!important;padding:8px 4px!important;font-size:10px!important;background:var(--mp-card)!important}
+html.dd-app-home-refined.dd-premium-mobile .brandBar .samsungWord{font-size:9px!important;letter-spacing:0!important}
+html.dd-app-home-refined.dd-premium-mobile .brandBar .brandTile img{max-height:20px!important;max-width:20px!important}
+html.dd-app-home-refined.dd-premium-mobile .brandBar .miMark{width:20px!important;height:20px!important;line-height:20px!important;font-size:13px!important}
+html.dd-app-home-refined.dd-premium-mobile .dd-story-intro{padding-top:30px!important;padding-bottom:24px!important}
+}
