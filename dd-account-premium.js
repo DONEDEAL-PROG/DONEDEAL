@@ -6,4 +6,3 @@
  if(note)new MutationObserver(sync).observe(note,{childList:true,characterData:true,subtree:true});sync();
 })();
 
-(()=>{const css=document.createElement('link');css.rel='stylesheet';css.href='/dd-membership.css?v=1';document.head.append(css);const js=document.createElement('script');js.src='/dd-membership.js?v=1';document.head.append(js)})();
