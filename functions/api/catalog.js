@@ -1,3 +1,4 @@
+import {salePrice,missingCampaignTables} from './_campaigns.js';
 // Public catalog: supports both the original Done Deal schema and V2 schema.
 // All prices are read from D1; no hardcoded price fallback.
 const legacyQuery = `
@@ -40,6 +41,12 @@ export async function onRequestGet({ env }) {
       result = await env.DB.prepare(legacyQuery).all();
     }
     const products=result.results||[];
+    try {
+      const prices=await env.DB.prepare(`SELECT v.sku, ${salePrice('v')} AS effective_price FROM store_variants v WHERE v.enabled=1`).all();
+      const bySku=new Map(prices.results.map(p=>[p.sku,p.effective_price]));
+      for(const p of products){const price=bySku.get(p.sku);if(Number.isSafeInteger(price)&&price<p.price_centavos){p.regular_price_centavos=p.price_centavos;p.price_centavos=price;}}
+    } catch(e){if(!missingCampaignTables(e))throw e;}
+
     try {
       const colors=await env.DB.prepare('SELECT sku,color_name,color_hex,storage_label,image_key FROM store_variant_colors').all();
       const bySku=new Map((colors.results||[]).map(c=>[c.sku,c]));
