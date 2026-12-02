@@ -15,6 +15,23 @@ export async function onRequestPost({request,env}){
    await env.DB.prepare('INSERT INTO store_gadget_visibility(product_id,enabled) VALUES(?,?) ON CONFLICT(product_id) DO UPDATE SET enabled=excluded.enabled').bind(b.product_id,b.enabled).run();
    return reply({ok:true});
   }
+  if(b.action==='create_color'){
+   const color=typeof b.color_name==='string'?b.color_name.trim():'';
+   if(!/^[A-Za-z0-9][A-Za-z0-9 -]{0,59}$/.test(color)||!/^#[0-9a-fA-F]{6}$/.test(b.color_hex||'')||typeof b.source_sku!=='string'||!b.source_sku.startsWith(b.product_id+'::'))return reply({error:'Invalid color or source variant'},400);
+   const source=await env.DB.prepare('SELECT name,variant,price_centavos FROM store_variants WHERE sku=?').bind(b.source_sku).first();
+   if(!source)return reply({error:'Source variant not found'},404);
+   const meta=await env.DB.prepare('SELECT storage_label FROM store_variant_colors WHERE sku=?').bind(b.source_sku).first();
+   const storage=meta?.storage_label||source.variant;
+   const label=storage+' / '+color;
+   if(label.length>120||b.product_id.length+2+label.length>150)return reply({error:'Variant label too long'},400);
+   const sku=b.product_id+'::'+label;
+   const official=await env.DB.prepare('SELECT price_centavos FROM dd_master_prices WHERE device_name=? COLLATE NOCASE AND variant=? COLLATE NOCASE').bind(source.name,storage).first();
+   await env.DB.batch([
+    env.DB.prepare('INSERT INTO store_variants(sku,name,variant,price_centavos,stock,enabled) VALUES(?,?,?,?,0,0)').bind(sku,source.name,label,official?.price_centavos??source.price_centavos),
+    env.DB.prepare('INSERT INTO store_variant_colors(sku,color_name,color_hex,storage_label) VALUES(?,?,?,?)').bind(sku,color,b.color_hex,storage)
+   ]);
+   return reply({ok:true,sku,stock:0,enabled:0},201);
+  }
   if(b.action==='create'){
    if(!storageOK(b.storage)||!Number.isSafeInteger(b.price_centavos)||b.price_centavos<1||b.price_centavos>1000000000||!Number.isSafeInteger(b.stock)||b.stock<0||b.stock>100000)return reply({error:'Invalid storage, price or stock'},400);
    const sku=b.product_id+'::'+b.storage.trim();
