@@ -7,7 +7,7 @@ export async function onRequestGet({request,env}){
  try{
   const [prices,products]=await Promise.all([
    env.DB.prepare('SELECT device_name,variant,price_centavos,updated_at FROM dd_master_prices ORDER BY device_name,variant').all(),
-   env.DB.prepare('SELECT DISTINCT name AS device_name,variant FROM store_variants ORDER BY name,variant').all()
+   env.DB.prepare('SELECT DISTINCT v.name AS device_name,COALESCE(c.storage_label,v.variant) AS variant FROM store_variants v LEFT JOIN store_variant_colors c ON c.sku=v.sku ORDER BY device_name,variant').all()
   ]);
   return reply({prices:prices.results||[],products:products.results||[]});
  }catch(e){return reply({error:'Run database/migration-master-price-ledger.sql in Cloudflare D1 first.'},503)}
@@ -26,7 +26,7 @@ export async function onRequestPost({request,env}){
    env.DB.prepare(`INSERT INTO dd_master_prices(device_name,variant,price_centavos,updated_at) VALUES(?,?,?,CURRENT_TIMESTAMP)
     ON CONFLICT(device_name,variant) DO UPDATE SET price_centavos=excluded.price_centavos,updated_at=CURRENT_TIMESTAMP`).bind(name,variant,price),
    env.DB.prepare(`UPDATE store_variants SET price_centavos=?,updated_at=CURRENT_TIMESTAMP
-    WHERE lower(trim(name))=lower(?) AND lower(trim(variant))=lower(?)`).bind(price,name,variant),
+    WHERE lower(trim(name))=lower(?) AND lower(trim(COALESCE((SELECT c.storage_label FROM store_variant_colors c WHERE c.sku=store_variants.sku),variant)))=lower(?)`).bind(price,name,variant),
    env.DB.prepare('INSERT INTO dd_master_price_history(device_name,variant,old_price_centavos,new_price_centavos) VALUES(?,?,?,?)').bind(name,variant,old?.price_centavos??null,price)
   ]);
   return reply({ok:true,locked:true,price_centavos:price});

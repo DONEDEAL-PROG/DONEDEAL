@@ -63,12 +63,13 @@ const result = await env.DB.prepare(`
     v.name,
     v.variant,
     v.price_centavos,
-    (SELECT m.price_centavos FROM dd_master_prices m WHERE m.device_name=v.name COLLATE NOCASE AND m.variant=v.variant COLLATE NOCASE) AS master_price_centavos,
+    (SELECT m.price_centavos FROM dd_master_prices m WHERE m.device_name=v.name COLLATE NOCASE AND m.variant=COALESCE(c.storage_label,v.variant) COLLATE NOCASE) AS master_price_centavos,
     v.stock,
     v.enabled,
     COALESCE(g.enabled,1) AS gadget_enabled,
-    i.image_key
+    COALESCE(c.image_key,i.image_key) AS image_key,c.color_name,c.color_hex,c.storage_label
   FROM store_variants AS v
+  LEFT JOIN store_variant_colors c ON c.sku=v.sku
   LEFT JOIN store_gadget_visibility AS g ON g.product_id=substr(v.sku, 1, instr(v.sku, '::') - 1)
   LEFT JOIN store_product_images AS i
     ON i.product_id =
@@ -124,7 +125,7 @@ export async function onRequestPost({ request, env }) {
   }
 
   try {
-    const current=await env.DB.prepare('SELECT name,variant FROM store_variants WHERE sku=?').bind(sku).first();
+    const current=await env.DB.prepare('SELECT v.name,COALESCE(c.storage_label,v.variant) AS variant FROM store_variants v LEFT JOIN store_variant_colors c ON c.sku=v.sku WHERE v.sku=?').bind(sku).first();
     if(!current)return json({error:'Product not found'},404);
     const ledger=await env.DB.prepare('SELECT price_centavos FROM dd_master_prices WHERE device_name=? COLLATE NOCASE AND variant=? COLLATE NOCASE')
       .bind(current.name.trim(),current.variant.trim()).first();

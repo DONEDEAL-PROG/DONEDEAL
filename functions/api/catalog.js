@@ -39,7 +39,15 @@ export async function onRequestGet({ env }) {
       }
       result = await env.DB.prepare(legacyQuery).all();
     }
-    return Response.json({ products: result.results || [] },
+    const products=result.results||[];
+    try {
+      const colors=await env.DB.prepare('SELECT sku,color_name,color_hex,storage_label,image_key FROM store_variant_colors').all();
+      const bySku=new Map((colors.results||[]).map(c=>[c.sku,c]));
+      for(const p of products){const c=bySku.get(p.sku);if(c){p.color_name=c.color_name;p.color_hex=c.color_hex;p.storage_label=c.storage_label;if(c.image_key)p.image_key=c.image_key;}}
+    } catch(error) {
+      if(!/no such table:\s*store_variant_colors/i.test(String(error?.message||error)))throw error;
+    }
+    return Response.json({ products },
       { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Public catalog query failed:", error);
