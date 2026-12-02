@@ -141,3 +141,29 @@ html.dd-premium-mobile .dd-mobile-hero-content > button:focus-visible {
  html.dd-premium-mobile .dd-mobile-bottom-nav .dd-active{transform:none!important}
  html.dd-premium-mobile .dd-mobile-bottom-nav .dd-active:after{width:12px!important;height:2px!important;bottom:0!important}
 }
+
+
+/* Installed mobile app: centered, consistent typography. */
+@media (display-mode: standalone) and (max-width:767px) {
+ html.dd-premium-mobile .dd-mobile-hero-content,
+ html.dd-premium-mobile .dd-mobile-hero-content > div:first-child{text-align:center!important}
+ html.dd-premium-mobile .dd-mobile-hero-content{justify-items:stretch!important}
+ html.dd-premium-mobile .dd-mobile-hero-content strong,
+ html.dd-premium-mobile .dd-mobile-hero-content strong em,
+ html.dd-premium-mobile .dd-mobile-hero-content small,
+ html.dd-premium-mobile .dd-hero-benefits span,
+ html.dd-premium-mobile .dd-mobile-hero-content > button,
+ html.dd-premium-mobile .brandBar .brandTile,
+ html.dd-premium-mobile .dd-mobile-bottom-nav a,
+ html.dd-premium-mobile .dd-mobile-bottom-nav button,
+ html.dd-premium-mobile .dd-mobile-premium-brand{font-family:Manrope,"DM Sans",system-ui,-apple-system,sans-serif!important;text-align:center!important}
+ html.dd-premium-mobile .dd-mobile-hero-content strong,
+ html.dd-premium-mobile .dd-mobile-hero-content strong em{font-weight:800!important;font-style:normal!important;line-height:1.2!important}
+ html.dd-premium-mobile .dd-mobile-hero-content small{font-weight:500!important;line-height:1.5!important;margin:6px auto 0!important}
+ html.dd-premium-mobile .dd-hero-benefits{align-items:start!important;justify-items:stretch!important;gap:8px!important}
+ html.dd-premium-mobile .dd-hero-benefits span{font-weight:600!important;line-height:1.5!important;text-wrap:balance}
+ html.dd-premium-mobile .dd-mobile-hero-content > button{font-weight:700!important;justify-content:center!important}
+ html.dd-premium-mobile .brandBar .brandTile{font-weight:700!important}
+ html.dd-premium-mobile .dd-mobile-bottom-nav a,
+ html.dd-premium-mobile .dd-mobile-bottom-nav button{font-weight:600!important}
+}
