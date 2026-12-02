@@ -143,8 +143,8 @@ html.dd-premium-mobile .dd-mobile-hero-content > button:focus-visible {
 }
 
 
-/* Installed mobile app: centered, consistent typography. */
-@media (display-mode: standalone) and (max-width:767px) {
+/* Shared phone storefront typography: browser and installed app. */
+@media (max-width:767px) {
  html.dd-premium-mobile .dd-mobile-hero-content,
  html.dd-premium-mobile .dd-mobile-hero-content > div:first-child{text-align:center!important}
  html.dd-premium-mobile .dd-mobile-hero-content{justify-items:stretch!important}
@@ -166,4 +166,14 @@ html.dd-premium-mobile .dd-mobile-hero-content > button:focus-visible {
  html.dd-premium-mobile .brandBar .brandTile{font-weight:700!important}
  html.dd-premium-mobile .dd-mobile-bottom-nav a,
  html.dd-premium-mobile .dd-mobile-bottom-nav button{font-weight:600!important}
+}
+
+@media (max-width:767px) {
+ html.dd-premium-mobile .dd-mobile-hero-content strong,
+ html.dd-premium-mobile .dd-mobile-hero-content small {display:block!important;text-align:center!important}
+ html.dd-premium-mobile .dd-hero-benefits {grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ html.dd-premium-mobile .dd-hero-benefits span {text-align:center!important;font-size:11px!important}
+ html.dd-premium-mobile .dd-mobile-hero-content > button {letter-spacing:0!important;-webkit-text-stroke:0!important}
+ html.dd-premium-mobile .dd-mobile-bottom-nav a,
+ html.dd-premium-mobile .dd-mobile-bottom-nav button {text-align:center!important}
 }
