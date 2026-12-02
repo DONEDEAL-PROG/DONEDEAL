@@ -1,0 +1,16 @@
+/* Approved mobile homepage: full-bleed artwork, no redundant hero CTA. */
+@media(max-width:767px){
+html.dd-app-home-refined.dd-premium-mobile .dd-app-search{position:relative;display:block;margin:10px 16px!important}
+html.dd-app-home-refined.dd-premium-mobile .dd-app-search input{width:100%;padding:10px 14px 10px 48px!important;border-radius:999px!important;min-height:46px!important;font-size:14px!important}
+html.dd-app-home-refined.dd-premium-mobile .dd-app-search button{position:absolute;left:2px;right:auto;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;background:transparent;color:var(--mp-muted);border:0}
+html.dd-app-home-refined.dd-premium-mobile .dd-mobile-hero{width:100vw!important;max-width:none!important;margin:8px calc(50% - 50vw) 12px!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:var(--mp-bg)!important;overflow:hidden}
+html.dd-app-home-refined.dd-premium-mobile .dd-mobile-hero>img{display:block;width:100%!important;height:auto!important;max-height:none!important;aspect-ratio:auto!important;object-fit:contain!important;border-radius:0!important;mask-image:linear-gradient(to bottom,#000 0%,#000 82%,transparent 100%);-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 82%,transparent 100%)}
+html.dd-app-home-refined.dd-premium-mobile .dd-mobile-hero-content{position:relative;margin-top:-12px!important;padding:0 16px 12px!important;background:transparent!important;border:0!important;box-shadow:none!important;gap:12px!important}
+html.dd-app-home-refined.dd-premium-mobile .dd-mobile-hero-content strong{font:800 clamp(23px,6vw,29px)/1.2 Manrope,system-ui,sans-serif!important}
+html.dd-app-home-refined.dd-premium-mobile .dd-mobile-hero-content small{font-size:13px!important}
+html.dd-app-home-refined.dd-premium-mobile .dd-mobile-hero-content>button,html.dd-premium-mobile .dd-mobile-hero-content>button,html.dd-premium-mobile main#home>.hero .heroCopy>.btn{display:none!important}
+html.dd-app-home-refined.dd-premium-mobile .dd-hero-benefits{margin:6px 0!important;gap:0!important}
+html.dd-app-home-refined.dd-premium-mobile .dd-hero-benefits>span+span{border-left:1px solid var(--mp-line)}
+html.dd-app-home-refined.dd-premium-mobile .dd-app-brand-heading{margin-top:12px!important}
+}
+@media(min-width:768px){.dd-app-brand-heading,.dd-app-search{display:none!important}}

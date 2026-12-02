@@ -89,9 +89,16 @@
     hero.className='dd-mobile-hero';
     hero.setAttribute('aria-label','DONEDEAL featured banner');
     hero.innerHTML='<img src="hero-unified.webp" alt="DONEDEAL featured smartphone collection"><div class="dd-mobile-hero-content"><div><strong>Explore the <em>collection</em></strong><small>Shop your favorite smartphone brands</small></div><div class="dd-hero-benefits"><span>♧ &nbsp; Free Shipping<br>Worldwide</span><span>◇ &nbsp; Secure<br>Payments</span><span>◎ &nbsp; 24/7 Support</span></div><button type="button">Shop now →</button></div>';
-    if(document.documentElement.classList.contains('dd-app-storefront-v2') && matchMedia('(max-width:767px)').matches){
+    if(matchMedia('(max-width:767px)').matches){
       document.documentElement.classList.add('dd-app-home-refined');
       const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href='/pwa/home-refinement.css?v=1';document.head.append(sheet);
+      const sheet2=document.createElement('link');sheet2.rel='stylesheet';sheet2.href='/pwa/fullbleed-hero.css?v=1';document.head.append(sheet2);
+      if(!document.querySelector('.dd-app-search')){
+        const form=document.createElement('form');form.className='dd-app-search';form.setAttribute('role','search');
+        form.innerHTML='<input type="search" aria-label="Search gadgets" placeholder="Search phones, brands, gadgets…"><button type="submit" aria-label="Search"></button>';
+        form.addEventListener('submit',e=>{e.preventDefault();location.href='/shop.html?search='+encodeURIComponent(form.querySelector('input').value.trim())+'#shop'});
+        document.querySelector('main#home>.hero').before(form);
+      }
       const searchButton=document.querySelector('.dd-app-search button');
       if(searchButton)searchButton.innerHTML=icon('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>');
       const benefits=hero.querySelector('.dd-hero-benefits');
