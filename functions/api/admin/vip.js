@@ -11,12 +11,20 @@ export async function onRequestPost({request,env}){
  if(!originOK(request))return reply({error:'Forbidden'},403);
  try{const b=await request.json(),db=env.DB;
  const integer=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
- if(b.action==='voucher_settings'||b.action==='voucher_status'){
+ if(b.action==='voucher_settings'||b.action==='voucher_status'||b.action==='voucher_activation'){
  if(env.VIP_TEST_MODE!=='true'||new URL(request.url).hostname!=='feature-vip-rewards-review.donedeal-51i.pages.dev')return reply({error:'Preview only'},403);
+ const ready=env.VIP_VOUCHER_TEST_MODE==='true'&&!!await db.prepare("SELECT name FROM sqlite_master WHERE type='trigger' AND name='dd_vip_voucher_atomic'").first();
+ if(b.action==='voucher_activation'){
+ if(!integer(b.enabled,0,1))return reply({error:'Invalid activation'},400);
+ if(b.enabled===1&&(!ready||b.confirmation!=='ENABLE PREVIEW VOUCHERS'))return reply({error:'Preview flag, atomic trigger and explicit confirmation required'},403);
+ const result=await db.prepare('UPDATE dd_vip_voucher_rules SET enabled=? WHERE id=1').bind(b.enabled).run();
+ if(!result.meta.changes)return reply({error:'Voucher rules unavailable'},503);
+ return reply({ok:true});
+ }
  if(b.action==='voucher_status'){
  const rules=await db.prepare('SELECT r.*,s.point_value_centavos FROM dd_vip_voucher_rules r JOIN dd_vip_settings s ON s.id=1 WHERE r.id=1').first();
  const vouchers=(await db.prepare("SELECT v.id,v.value,v.expires_at,CASE WHEN EXISTS(SELECT 1 FROM dd_voucher_usage u WHERE u.voucher_id=v.id AND u.status='used') THEN 'used' WHEN EXISTS(SELECT 1 FROM dd_voucher_usage u WHERE u.voucher_id=v.id AND u.status='reserved') THEN 'reserved' WHEN julianday(v.expires_at)<=julianday('now') THEN 'expired' WHEN v.enabled=0 THEN 'disabled' ELSE 'available' END AS status FROM dd_vouchers v WHERE v.kind='points' ORDER BY v.expires_at DESC LIMIT 100").all()).results;
- return reply({rules,vouchers});
+ return reply({rules,vouchers,activation_ready:ready});
  }
  if(!integer(b.minimum_points,1,100000000)||!integer(b.validity_days,1,365))return reply({error:'Invalid voucher settings'},400);
  const result=await db.prepare('UPDATE dd_vip_voucher_rules SET minimum_points=?,validity_days=?,enabled=0 WHERE id=1').bind(b.minimum_points,b.validity_days).run();
