@@ -128,9 +128,11 @@ function init(){
  html.dd-search-results .dd-brand-showcase{display:none!important}
  .dd-predict-wrap{position:relative;min-width:0}
  .dd-predict-list{position:absolute;top:100%;left:0;right:0;z-index:1000;background:#242329;color:#fff;border:1px solid #55515a;border-radius:14px;box-shadow:0 12px 30px #0005;overflow:hidden}
+ .dd-predict-wrap:focus-within{z-index:1001!important;overflow:visible!important}
+ .dd-predict-list a{position:relative!important;box-sizing:border-box;text-decoration:none!important;min-height:44px;pointer-events:auto!important;touch-action:manipulation}
  .dd-predict-list[hidden]{display:none!important}
- .dd-predict-list button{display:block;width:100%;padding:12px 15px;text-align:left;background:transparent;color:inherit;border:0;font:600 14px/1.4 system-ui;cursor:pointer}
- .dd-predict-list button:hover,.dd-predict-list button:focus{background:#e94b8220}
+ .dd-predict-list a{display:block;width:100%;padding:12px 15px;text-align:left;background:transparent;color:inherit;border:0;font:600 14px/1.4 system-ui;cursor:pointer}
+ .dd-predict-list a:hover,.dd-predict-list a:focus{background:#e94b8220}
  html[data-dd-store-theme=light] .dd-predict-list{background:#fff;color:#242329;border-color:#ddd}
  @media(max-width:767px){
  html.dd-app-storefront-v2.dd-premium-mobile.dd-compact-header .dd-mobile-premium-header{min-height:58px!important;height:58px!important;padding:8px 48px!important}
@@ -150,8 +152,8 @@ function init(){
  const host=input.closest('form')||input.parentElement;if(!host)continue;host.classList.add('dd-predict-wrap');const list=document.createElement('div');list.className='dd-predict-list';list.hidden=true;host.append(list);input.autocomplete='off';let revision=0;
  const close=()=>{revision++;list.hidden=true};
  function choose(q){close();if(shop&&field){field.value=q;field.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('shop')?.scrollIntoView()}else location.href='/shop.html?search='+encodeURIComponent(q)+'#shop'}
- async function suggest(){const id=++revision,q=input.value.trim();if(!norm(q)){list.hidden=true;return}const all=await names();if(id!==revision)return;const terms=q.split(/\s+/).map(norm).filter(Boolean);const matches=all.filter(n=>terms.every(t=>norm(n).includes(t))).sort((a,b)=>Number(norm(b).startsWith(norm(q)))-Number(norm(a).startsWith(norm(q)))||a.localeCompare(b)).slice(0,6);list.replaceChildren();for(const n of matches){const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>choose(n);list.append(b)}list.hidden=!matches.length}
- input.addEventListener('input',suggest);input.addEventListener('focus',suggest);input.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='ArrowDown'&&!list.hidden){e.preventDefault();list.querySelector('button')?.focus()}});host.addEventListener('focusout',e=>{if(!host.contains(e.relatedTarget))close()});host.addEventListener('submit',close);
+ async function suggest(){const id=++revision,q=input.value.trim();if(!norm(q)){list.hidden=true;return}const all=await names();if(id!==revision)return;const terms=q.split(/\s+/).map(norm).filter(Boolean);const matches=all.filter(n=>terms.every(t=>norm(n).includes(t))).sort((a,b)=>Number(norm(b).startsWith(norm(q)))-Number(norm(a).startsWith(norm(q)))||a.localeCompare(b)).slice(0,6);list.replaceChildren();for(const n of matches){const b=document.createElement('a');b.href='/shop.html?search='+encodeURIComponent(n)+'#shop';b.textContent=n;b.addEventListener('click',e=>{e.preventDefault();choose(n)});list.append(b)}list.hidden=!matches.length}
+ input.addEventListener('input',suggest);input.addEventListener('focus',suggest);input.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='ArrowDown'&&!list.hidden){e.preventDefault();list.querySelector('a')?.focus()}});document.addEventListener('pointerdown',e=>{if(!host.contains(e.target))close()});host.addEventListener('focusout',e=>{if(e.relatedTarget&&!host.contains(e.relatedTarget))close()});host.addEventListener('submit',close);
  }
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
