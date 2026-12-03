@@ -1,3 +1,4 @@
+import {vipCredit} from '../_vip-credit.js';
 import {allowed,originOK,reply,validText} from './_auth.js';
 import {priceCart} from '../_shared.js';
 export async function onRequestGet({request,env}){
@@ -51,7 +52,8 @@ export async function onRequestPost({request,env}){
     verified_at=CASE WHEN ?='claimed' THEN CURRENT_TIMESTAMP ELSE verified_at END,
     claimed_at=CASE WHEN ?='claimed' THEN CURRENT_TIMESTAMP ELSE claimed_at END,updated_at=CURRENT_TIMESTAMP WHERE order_id=?`)
     .bind(b.pickup_status,b.pickup_status,claimant,b.pickup_status,releasedBy,b.pickup_status,b.pickup_status,b.id),
-    env.DB.prepare('UPDATE store_orders SET status=? WHERE id=?').bind(nextOrderStatus,b.id)
+    env.DB.prepare('UPDATE store_orders SET status=? WHERE id=?').bind(nextOrderStatus,b.id),
+    ...vipCredit(request,env,b.id)
    ]);
    return reply({ok:true});
   }
@@ -66,7 +68,8 @@ export async function onRequestPost({request,env}){
    if(existing.status==='cancelled'&&b.status!=='cancelled')return reply({error:'Cancelled orders cannot be reopened; create a new order instead.'},409);
    await env.DB.batch([
     env.DB.prepare('UPDATE store_orders SET status=?,paid_at=CASE WHEN ? = ? THEN COALESCE(paid_at,CURRENT_TIMESTAMP) ELSE paid_at END WHERE id=?').bind(b.status,b.payment_status,'paid',b.id),
-    env.DB.prepare(`UPDATE store_order_meta SET payment_status=?,updated_at=CURRENT_TIMESTAMP WHERE order_id=?`).bind(b.payment_status,b.id)
+    env.DB.prepare(`UPDATE store_order_meta SET payment_status=?,updated_at=CURRENT_TIMESTAMP WHERE order_id=?`).bind(b.payment_status,b.id),
+    ...vipCredit(request,env,b.id)
    ]);
    return reply({ok:true});
   }
