@@ -1,0 +1,26 @@
+import {allowed,reply,originOK} from './_auth.js';
+export async function onRequestGet({request,env}){
+ if(!await allowed(request,env))return reply({error:'Unauthorized'},401);
+ try{const queries=['SELECT * FROM dd_vip_settings','SELECT * FROM dd_vip_tiers ORDER BY rank','SELECT * FROM dd_rewards_catalog ORDER BY title','SELECT m.id,c.email,m.tier_id,m.status,m.paid_until FROM dd_vip_members m LEFT JOIN dd_customer_identities c ON c.id=m.identity_subject ORDER BY m.created_at DESC LIMIT 100','SELECT id,email,verified_at FROM dd_customer_identities ORDER BY created_at DESC LIMIT 100'];
+ const rows=await env.DB.batch(queries.map(q=>env.DB.prepare(q)));
+ return reply(Object.fromEntries(['settings','tiers','rewards','members','accounts'].map((k,i)=>[k,rows[i].results])));
+ }catch{return reply({error:'VIP database unavailable'},503)}
+}
+export async function onRequestPost({request,env}){
+ if(!await allowed(request,env))return reply({error:'Unauthorized'},401);
+ if(!originOK(request))return reply({error:'Forbidden'},403);
+ try{const b=await request.json(),db=env.DB;
+ const integer=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
+ if(b.action==='tier'){
+ if(!['silver','gold','platinum','elite'].includes(b.id)||!integer(b.earn_bps,0,10000)||!integer(b.qualifying_points,0,100000000)||(['silver','elite'].includes(b.id)&&b.qualifying_points!==0))return reply({error:'Invalid tier'},400);
+ const tiers=(await db.prepare('SELECT id,qualifying_points FROM dd_vip_tiers').all()).results;const gold=b.id==='gold'?b.qualifying_points:tiers.find(t=>t.id==='gold').qualifying_points, platinum=b.id==='platinum'?b.qualifying_points:tiers.find(t=>t.id==='platinum').qualifying_points;
+ if(gold<=0||platinum<=gold)return reply({error:'Thresholds must increase'},400);
+ await db.prepare('UPDATE dd_vip_tiers SET earn_bps=?,qualifying_points=? WHERE id=?').bind(b.earn_bps,b.qualifying_points,b.id).run();
+ }else if(b.action==='reward'){
+ if(typeof b.title!=='string'||!b.title.trim()||b.title.length>150||!integer(b.points_cost,1,100000000)||!integer(b.stock,0,1000000)||!integer(b.min_tier_rank,1,4)||typeof b.description!=='string'||b.description.length>4000||typeof b.terms!=='string'||b.terms.length>4000)return reply({error:'Invalid reward'},400);
+ const id=b.id||crypto.randomUUID();if(typeof id!=='string'||!/^[a-zA-Z0-9-]{1,80}$/.test(id))return reply({error:'Invalid ID'},400);
+ await db.prepare('INSERT INTO dd_rewards_catalog(id,title,description,points_cost,stock,min_tier_rank,terms,enabled) VALUES(?,?,?,?,?,?,?,0) ON CONFLICT(id) DO UPDATE SET title=excluded.title,description=excluded.description,points_cost=excluded.points_cost,stock=excluded.stock,min_tier_rank=excluded.min_tier_rank,terms=excluded.terms').bind(id,b.title.trim(),b.description,b.points_cost,b.stock,b.min_tier_rank,b.terms).run();
+ }else return reply({error:'Unknown action'},400);
+ return reply({ok:true});
+ }catch{return reply({error:'Unable to save VIP configuration'},503)}
+}
