@@ -11,7 +11,17 @@ export async function onRequestPost({request,env}){
  if(!originOK(request))return reply({error:'Forbidden'},403);
  try{const b=await request.json(),db=env.DB;
  const integer=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
- if(b.action==='tier'){
+ if(b.action==='voucher_settings'||b.action==='voucher_status'){
+ if(env.VIP_TEST_MODE!=='true'||new URL(request.url).hostname!=='feature-vip-rewards-review.donedeal-51i.pages.dev')return reply({error:'Preview only'},403);
+ if(b.action==='voucher_status'){
+ const rules=await db.prepare('SELECT r.*,s.point_value_centavos FROM dd_vip_voucher_rules r JOIN dd_vip_settings s ON s.id=1 WHERE r.id=1').first();
+ const vouchers=(await db.prepare("SELECT v.id,v.value,v.expires_at,CASE WHEN EXISTS(SELECT 1 FROM dd_voucher_usage u WHERE u.voucher_id=v.id AND u.status='used') THEN 'used' WHEN EXISTS(SELECT 1 FROM dd_voucher_usage u WHERE u.voucher_id=v.id AND u.status='reserved') THEN 'reserved' WHEN julianday(v.expires_at)<=julianday('now') THEN 'expired' WHEN v.enabled=0 THEN 'disabled' ELSE 'available' END AS status FROM dd_vouchers v WHERE v.kind='points' ORDER BY v.expires_at DESC LIMIT 100").all()).results;
+ return reply({rules,vouchers});
+ }
+ if(!integer(b.minimum_points,1,100000000)||!integer(b.validity_days,1,365))return reply({error:'Invalid voucher settings'},400);
+ const result=await db.prepare('UPDATE dd_vip_voucher_rules SET minimum_points=?,validity_days=?,enabled=0 WHERE id=1').bind(b.minimum_points,b.validity_days).run();
+ if(!result.meta.changes)return reply({error:'Voucher rules unavailable'},503);
+ }else if(b.action==='tier'){
  if(!['silver','gold','platinum','elite'].includes(b.id)||!integer(b.earn_bps,0,10000)||!integer(b.qualifying_points,0,100000000)||(['silver','elite'].includes(b.id)&&b.qualifying_points!==0))return reply({error:'Invalid tier'},400);
  const tiers=(await db.prepare('SELECT id,qualifying_points FROM dd_vip_tiers').all()).results;const gold=b.id==='gold'?b.qualifying_points:tiers.find(t=>t.id==='gold').qualifying_points, platinum=b.id==='platinum'?b.qualifying_points:tiers.find(t=>t.id==='platinum').qualifying_points;
  if(gold<=0||platinum<=gold)return reply({error:'Thresholds must increase'},400);
