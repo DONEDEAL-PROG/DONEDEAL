@@ -20,6 +20,11 @@ export async function onRequestPost({request,env}){
  if(typeof b.title!=='string'||!b.title.trim()||b.title.length>150||!integer(b.points_cost,1,100000000)||!integer(b.stock,0,1000000)||!integer(b.min_tier_rank,1,4)||typeof b.description!=='string'||b.description.length>4000||typeof b.terms!=='string'||b.terms.length>4000)return reply({error:'Invalid reward'},400);
  const id=b.id||crypto.randomUUID();if(typeof id!=='string'||!/^[a-zA-Z0-9-]{1,80}$/.test(id))return reply({error:'Invalid ID'},400);
  await db.prepare('INSERT INTO dd_rewards_catalog(id,title,description,points_cost,stock,min_tier_rank,terms,enabled) VALUES(?,?,?,?,?,?,?,0) ON CONFLICT(id) DO UPDATE SET title=excluded.title,description=excluded.description,points_cost=excluded.points_cost,stock=excluded.stock,min_tier_rank=excluded.min_tier_rank,terms=excluded.terms').bind(id,b.title.trim(),b.description,b.points_cost,b.stock,b.min_tier_rank,b.terms).run();
+ }else if(b.action==='publish_reward'){
+ if(env.VIP_TEST_MODE!=='true'||new URL(request.url).hostname!=='feature-vip-rewards-review.donedeal-51i.pages.dev')return reply({error:'Preview only'},403);
+ if(typeof b.id!=='string'||!integer(b.enabled,0,1))return reply({error:'Invalid reward status'},400);
+ const result=await db.prepare('UPDATE dd_rewards_catalog SET enabled=? WHERE id=?').bind(b.enabled,b.id).run();
+ if(!result.meta.changes)return reply({error:'Reward not found'},404);
  }else return reply({error:'Unknown action'},400);
  return reply({ok:true});
  }catch{return reply({error:'Unable to save VIP configuration'},503)}
