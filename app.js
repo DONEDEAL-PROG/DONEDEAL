@@ -391,34 +391,34 @@ function showCartCelebration(label,qty){
    overlay.innerHTML=`<div class="dd-final-card">
      <div class="dd-final-glow" aria-hidden="true"></div>
      <div class="dd-final-confetti" aria-hidden="true"></div>
-     <div class="dd-final-icon" aria-hidden="true">✓</div>
-     <h2>ADDED TO CART!</h2>
+     <div class="dd-final-icon" aria-hidden="true"><svg viewBox="0 0 160 132" width="160" height="132"><defs><linearGradient id="ddPhoneMetal" x2="1" y2="1"><stop stop-color="#f7d9e8"/><stop offset=".5" stop-color="#9e718b"/><stop offset="1" stop-color="#51384c"/></linearGradient><linearGradient id="ddPhoneScreen" x2="1" y2="1"><stop stop-color="#554253"/><stop offset="1" stop-color="#18151e"/></linearGradient></defs><ellipse cx="83" cy="119" rx="55" ry="7" fill="#000" opacity=".18"/><g class="dd-phone-drop"><rect x="65" y="8" width="38" height="70" rx="8" fill="url(#ddPhoneMetal)" stroke="#f2c9dc"/><rect x="69" y="12" width="30" height="62" rx="5" fill="url(#ddPhoneScreen)"/><path d="M73 60L95 19" stroke="#fff" opacity=".13" stroke-width="5"/><rect x="78" y="15" width="12" height="3" rx="1.5" fill="#17131a"/></g><path d="M17 48h18l15 49h69l15-43H39" fill="none" stroke="#c99ab5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M42 56h90l-13 40H53z" fill="url(#ddPhoneMetal)" opacity=".65"/><path d="M60 64l7 24m17-24v24m24-24l-6 24M48 76h78" stroke="#f5d5e5" stroke-width="2" opacity=".75"/><circle cx="62" cy="110" r="7" fill="#b88aa5" stroke="#f5d5e5" stroke-width="2"/><circle cx="113" cy="110" r="7" fill="#b88aa5" stroke="#f5d5e5" stroke-width="2"/></svg></div>
+     <h2>Added to cart</h2>
      <div class="dd-final-product"></div>
-     <p>Your next favorite gadget is in the bag ✨</p>
+     <p>Your gadget is ready in your shopping cart.</p>
      <button type="button" class="dd-final-close">Continue Shopping</button>
    </div>`;
    const style=document.createElement('style');
    style.id='dd-final-cart-style';
    style.textContent=`
-    #ddCelebrationFinal{position:fixed!important;inset:0!important;z-index:2147483647!important;display:none!important;align-items:center!important;justify-content:center!important;padding:18px!important;background:rgba(6,5,11,.88)!important;backdrop-filter:blur(12px)!important}
+    #ddCelebrationFinal{position:fixed!important;inset:0!important;z-index:2147483647!important;display:none!important;align-items:center!important;justify-content:center!important;padding:18px!important;background:rgba(10,9,14,.68)!important;backdrop-filter:blur(8px)!important}
     #ddCelebrationFinal.dd-final-visible{display:flex!important}
-    #ddCelebrationFinal .dd-final-card{position:relative;isolation:isolate;overflow:hidden;box-sizing:border-box;width:min(94vw,510px);padding:44px 25px 32px;text-align:center;background:radial-gradient(ellipse at top,#652547 0%,#29202e 60%,#18141f 100%);border:2px solid #ff65af;border-radius:30px;box-shadow:0 0 75px #f92c8b77,0 25px 90px #000b;color:#fff}
-    #ddCelebrationFinal.dd-final-visible .dd-final-card{animation:ddFinalCard 1s cubic-bezier(.2,.85,.25,1.1) both}
-    #ddCelebrationFinal .dd-final-icon{position:relative;z-index:2;display:grid;place-items:center;width:110px;height:110px;margin:0 auto 22px;border-radius:28px;background:linear-gradient(145deg,#ff7cbb,#df1f75);box-shadow:0 15px 40px #ff328c99;font-size:70px;font-weight:900}
-    #ddCelebrationFinal.dd-final-visible .dd-final-icon{animation:ddFinalIcon 1.6s cubic-bezier(.2,.85,.2,1.15) both}
-    #ddCelebrationFinal h2{position:relative;z-index:2;margin:0 0 16px;font-size:clamp(30px,7vw,46px);font-weight:950;line-height:1.1;color:#fff;text-shadow:0 5px 25px #ff369ca8}
-    #ddCelebrationFinal.dd-final-visible h2{animation:ddFinalTitle 1.6s cubic-bezier(.2,.85,.2,1.1) .15s both}
-    #ddCelebrationFinal .dd-final-product{position:relative;z-index:2;font-size:16px;font-weight:700;color:#ffc3df;overflow-wrap:anywhere}
-    #ddCelebrationFinal p{position:relative;z-index:2;color:#e9d6e1;font-size:14px}
-    #ddCelebrationFinal .dd-final-close{position:relative;z-index:2;display:block;width:100%;padding:14px;margin-top:25px;border:0;border-radius:12px;background:#ed408b;color:white;font-size:15px;font-weight:800;cursor:pointer}
-    #ddCelebrationFinal .dd-final-glow{position:absolute;inset:0;background:radial-gradient(circle at 50% 25%,#ff52a044,transparent 55%);pointer-events:none}
-    #ddCelebrationFinal .dd-final-confetti{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,#ffd46e 3px,transparent 4px),radial-gradient(circle,#ff8cc8 3px,transparent 4px),radial-gradient(circle,#a99cff 3px,transparent 4px);background-size:57px 69px,79px 83px,96px 91px;opacity:0}
-    #ddCelebrationFinal.dd-final-visible .dd-final-confetti{animation:ddFinalConfetti 2.3s ease-out .2s both}
-    @keyframes ddFinalCard{0%{opacity:0;transform:translateY(100px) scale(.65)}50%{opacity:1;transform:translateY(-17px) scale(1.07)}75%{transform:translateY(8px) scale(.97)}100%{opacity:1;transform:none}}
-    @keyframes ddFinalIcon{0%{opacity:0;transform:translateY(-160px) rotate(-15deg) scale(.5)}32%{opacity:1;transform:translateY(26px) rotate(9deg) scale(1.15)}51%{transform:translateY(-33px) rotate(-7deg) scale(.9)}70%{transform:translateY(15px) scale(1.07)}85%{transform:translateY(-7px)}100%{opacity:1;transform:none}}
-    @keyframes ddFinalTitle{0%{opacity:0;transform:translateY(-90px) scale(.65)}35%{opacity:1;transform:translateY(24px) scale(1.16)}56%{transform:translateY(-26px) scale(.9)}75%{transform:translateY(12px) scale(1.07)}90%{transform:translateY(-5px)}100%{opacity:1;transform:none}}
-    @keyframes ddFinalConfetti{0%{opacity:0;transform:translateY(-50px)}25%{opacity:1}100%{opacity:0;transform:translateY(110px)}}
-    @media(prefers-reduced-motion:reduce){#ddCelebrationFinal.dd-final-visible .dd-final-card,#ddCelebrationFinal.dd-final-visible .dd-final-icon,#ddCelebrationFinal.dd-final-visible h2,#ddCelebrationFinal.dd-final-visible .dd-final-confetti{animation:none!important;opacity:1;transform:none}}
+    #ddCelebrationFinal .dd-final-card{position:relative;isolation:isolate;overflow:hidden;box-sizing:border-box;width:min(100%,420px);max-height:90vh;overflow-y:auto;padding:28px 24px 24px;text-align:center;background:linear-gradient(145deg,#403540,#24212a 42%,#1a181f);border:1px solid #8b6b80;border-radius:26px;box-shadow:inset 0 1px 0 #ffffff35,0 24px 70px #0007;color:#fff}
+    #ddCelebrationFinal.dd-final-visible .dd-final-card{animation:ddCartEnter .32s ease-out both}
+    #ddCelebrationFinal .dd-final-icon{position:relative;margin:0 auto 12px;width:160px;height:132px}
+    #ddCelebrationFinal .dd-final-icon svg{display:block;width:100%;height:100%}
+    #ddCelebrationFinal.dd-final-visible .dd-phone-drop{animation:ddPhoneDrop .75s cubic-bezier(.2,.7,.3,1) both;transform-box:fill-box;transform-origin:center}
+    #ddCelebrationFinal h2{position:relative;margin:0 0 12px;font:800 clamp(24px,6vw,32px)/1.2 Manrope,system-ui,sans-serif;color:inherit}
+    #ddCelebrationFinal .dd-final-product{position:relative;font-size:15px;line-height:1.55;font-weight:700;color:#f0c6dc;overflow-wrap:anywhere}
+    #ddCelebrationFinal p{position:relative;color:#d5cdd7;font-size:13px;line-height:1.5;margin:12px 0}
+    #ddCelebrationFinal .dd-final-close{position:relative;display:block;width:100%;min-height:46px;padding:12px;margin-top:20px;border:1px solid #d98bac;border-radius:13px;background:linear-gradient(165deg,#d88bad,#ad477a 55%,#8c305f);box-shadow:inset 0 1px 0 #ffffff55;color:#fff;font-size:15px;font-weight:800;cursor:pointer}
+    #ddCelebrationFinal .dd-final-glow{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 12%,#b76b9520,transparent 60%);pointer-events:none}
+    #ddCelebrationFinal .dd-final-confetti{display:none}
+    html[data-dd-store-theme=light] #ddCelebrationFinal .dd-final-card{background:linear-gradient(145deg,#fff,#f5edf3 65%,#e9dce6);border-color:#c8a6ba;color:#29212a;box-shadow:inset 0 1px 0 white,0 24px 70px #0003}
+    html[data-dd-store-theme=light] #ddCelebrationFinal .dd-final-product{color:#84385f}
+    html[data-dd-store-theme=light] #ddCelebrationFinal p{color:#625260}
+    @keyframes ddCartEnter{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+    @keyframes ddPhoneDrop{0%{opacity:0;transform:translateY(-25px) rotate(-12deg)}35%{opacity:1}100%{opacity:1;transform:translateY(18px) rotate(0)}}
+    @media(prefers-reduced-motion:reduce){#ddCelebrationFinal.dd-final-visible .dd-final-card,#ddCelebrationFinal.dd-final-visible .dd-phone-drop{animation:none!important}#ddCelebrationFinal .dd-phone-drop{transform:translateY(18px)}}
    `;
    document.head.appendChild(style);
    document.body.appendChild(overlay);
