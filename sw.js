@@ -13,3 +13,13 @@ self.addEventListener('fetch', event => {
   if (!/^\/(?:index\.html|shop\.html|brand-(?:apple|huawei|oppo|samsung|vivo|xiaomi)\.html)?$/.test(url.pathname)) return;
   event.respondWith(fetch(req).catch(async () => (await caches.match(OFFLINE, {cacheName:CACHE})) || new Response('You are offline. Reconnect and try again.', {status:503,headers:{'Content-Type':'text/plain'}})));
 });
+
+self.addEventListener('push',event=>{
+ if(self.location.hostname!=='feature-vip-rewards-review.donedeal-51i.pages.dev')return;
+ event.waitUntil(self.registration.showNotification('DONEDEAL',{body:'You have an order update. Open your account to view it.',icon:'/pwa/icon-192.png',tag:'dd-order-update',data:{url:'/account'}}));
+});
+self.addEventListener('notificationclick',event=>{
+ if(event.notification.tag!=='dd-order-update')return;
+ event.notification.close();
+ event.waitUntil(self.clients.openWindow('/account'));
+});
