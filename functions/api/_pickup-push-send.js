@@ -15,7 +15,9 @@ export async function sendPickupPush(request,env,orderId,stage){
  let r;try{r=await fetch(endpoint,{method:'POST',redirect:'manual',headers:{TTL:'3600',Urgency:'normal',Authorization:'vapid t='+unsigned+'.'+b64(sig)+', k='+env.VAPID_PUBLIC_KEY}})}catch(e){return {status:0,error:e.name,phase:'fetch',detail:String(e.message||'').replace(/https?:\/\/\S+/g,'[redacted]').slice(0,160)}};
  console.info('Pickup push provider status',r.status);
  if(r.status===404||r.status===410)await env.DB.prepare('DELETE FROM dd_pickup_push_subscriptions WHERE endpoint=?').bind(endpoint).run();
- return {status:r.status};
+ let reason;
+ if(!r.ok){try{const data=await r.json();const candidate=data.reason||data.error; if(typeof candidate==='string'&&/^[a-zA-Z0-9_ -]{1,100}$/.test(candidate))reason=candidate}catch{}}
+ return {provider:new URL(endpoint).hostname.endsWith('push.apple.com')?'Apple':new URL(endpoint).hostname==='fcm.googleapis.com'?'Chrome':'Other',status:r.status,reason};
  }));
  return results.map(result=>result.status==='fulfilled'?result.value:{status:0,error:result.reason?.name||'Error'});
 }
