@@ -17,7 +17,17 @@ export async function onRequestPost({request,env}){
   if(!row)return err('Order not found or phone number does not match',404);
   let customer={};try{customer=JSON.parse(row.customer_json||'{}')}catch{}
   if(!customer.phone||normPhone(customer.phone)!==phone)return err('Order not found or phone number does not match',404);
+  let pickupCode=null;
+  if(row.fulfillment==='pickup'&&row.pickup_status==='ready'&&!['cancelled','delivered'].includes(row.status)&&env.VIP_TEST_MODE==='true'&&new URL(request.url).hostname==='feature-vip-rewards-review.donedeal-51i.pages.dev'&&request.headers.get('Origin')===new URL(request.url).origin){
+   const cookies=(request.headers.get('Cookie')||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith('__Host-dd_customer='));
+   const token=cookies.length===1?cookies[0].slice('__Host-dd_customer='.length):'';
+   if(/^[a-f0-9]{64}$/.test(token)){
+    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),b=>b.toString(16).padStart(2,'0')).join('');
+    const owned=await env.DB.prepare(`SELECT p.pickup_code FROM store_pickup_tracking p JOIN store_orders o ON o.id=p.order_id JOIN dd_vip_order_links l ON l.order_id=p.order_id JOIN dd_vip_members m ON m.id=l.member_id JOIN dd_customer_sessions s ON s.customer_id=m.identity_subject WHERE p.order_id=? AND p.pickup_status='ready' AND o.status NOT IN ('cancelled','delivered') AND s.token_hash=? AND s.expires_at>?`).bind(id,hash,Math.floor(Date.now()/1000)).first();
+    pickupCode=owned?.pickup_code||null;
+   }
+  }
   return json({ok:true,order:{id:row.id,status:row.status,created_at:row.created_at,
-   fulfillment:row.fulfillment||null,pickup_status:row.pickup_status||null,payment_status:row.payment_status||null,can_cancel:canCancel(row)}});
+   fulfillment:row.fulfillment||null,pickup_status:row.pickup_status||null,pickup_code:pickupCode,payment_status:row.payment_status||null,can_cancel:canCancel(row)}});
  }catch(e){console.error('Tracking lookup failed',e);return err('Tracking is temporarily unavailable',503)}
 }
