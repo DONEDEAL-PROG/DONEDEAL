@@ -1,8 +1,8 @@
 (()=> {
  if(location.hostname!=='feature-vip-rewards-review.donedeal-51i.pages.dev')return;
- const header=document.querySelector('header');if(!header)return;
- const button=document.createElement('button');button.type='button';button.hidden=true;button.textContent='🔔 Notifications';button.setAttribute('aria-expanded','false');header.append(button);
- const panel=document.createElement('section');panel.className='panel';panel.hidden=true;panel.setAttribute('aria-label','Order notifications');header.after(panel);
+ const heading=document.querySelector('main h1');if(!heading)return;const header=document.createElement('div');header.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;grid-column:1/-1';heading.before(header);header.append(heading);
+ const button=document.createElement('button');button.type='button';button.hidden=true;button.textContent='🔔 Notifications';button.className='link';button.style.cssText='white-space:nowrap;padding:10px;cursor:pointer';button.setAttribute('aria-expanded','false');header.append(button);
+ const panel=document.createElement('section');panel.className='panel';panel.style.gridColumn='1/-1';panel.hidden=true;panel.setAttribute('aria-label','Order notifications');header.after(panel);
  let busy=false;
  const labels={confirmed:'Your order is confirmed.',preparing:'We are preparing your gadget.',ready:'Your gadget is ready for pickup!',claimed:'Your pickup is complete. Thank you!',cancelled:'Your pickup order was cancelled.'};
  function node(tag,value){const e=document.createElement(tag);e.textContent=value;return e}
