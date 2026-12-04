@@ -1,6 +1,6 @@
 import {vipEnabled} from '../_vip-feature-gate.js';
 const reply=(d,status=200)=>Response.json(d,{status,headers:{'Cache-Control':'no-store'}});
-export async function onRequestGet({request,env}){try{
+export async function onRequestGet({request,env}){if(!vipEnabled(request,env))return reply({error:'Membership unavailable'},503);try{
 const cookies=(request.headers.get('Cookie')||'').split(';').map(s=>s.trim()).filter(s=>s.startsWith('__Host-dd_customer='));
 if(cookies.length!==1)return reply({error:'Sign in required'},401);
 const token=cookies[0].slice('__Host-dd_customer='.length);if(!/^[a-f0-9]{64}$/.test(token))return reply({error:'Sign in required'},401);
