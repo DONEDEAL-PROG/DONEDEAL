@@ -1,3 +1,4 @@
+import {vipEnabled} from './_vip-feature-gate.js';
 const reply=(d,status=200)=>Response.json(d,{status,headers:{'Cache-Control':'no-store'}});
 export function validEndpoint(value){
  if(typeof value!=='string'||value.length>2048)return false;
@@ -5,7 +6,7 @@ export function validEndpoint(value){
  u.hostname==='fcm.googleapis.com'||u.hostname==='updates.push.services.mozilla.com'||u.hostname==='web.push.apple.com'||u.hostname.endsWith('.push.apple.com')||u.hostname==='notify.windows.com'||u.hostname.endsWith('.notify.windows.com'))}catch{return false}
 }
 export async function onRequest({request,env}){
- if(env.VIP_TEST_MODE!=='true'||new URL(request.url).hostname!=='feature-vip-rewards-review.donedeal-51i.pages.dev')return reply({error:'Unavailable'},404);
+ if(!vipEnabled(request,env))return reply({error:'Unavailable'},404);
  if(!['GET','POST'].includes(request.method))return reply({error:'Method not allowed'},405);
  if(request.method==='POST'&&request.headers.get('Origin')!==new URL(request.url).origin)return reply({error:'Forbidden'},403);
  try{
