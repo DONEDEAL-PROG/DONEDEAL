@@ -1,5 +1,5 @@
 (()=> {
- if(location.hostname!=='feature-vip-rewards-review.donedeal-51i.pages.dev')return;
+ if(!['feature-vip-rewards-review.donedeal-51i.pages.dev','donedealgadgets.com','www.donedealgadgets.com'].includes(location.hostname))return;
  const host=document.querySelector('main');if(!host)return;
  const box=document.createElement('section');box.className='dd-push-setting';box.hidden=true;
  const title=document.createElement('h2');title.textContent='Order notifications';title.style.fontSize='16px';title.style.margin='0';
