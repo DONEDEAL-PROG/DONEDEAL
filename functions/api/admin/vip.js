@@ -1,3 +1,4 @@
+import {vipEnabled,vipProduction,vipVouchersEnabled} from '../_vip-feature-gate.js';
 import {allowed,reply,originOK} from './_auth.js';
 export async function onRequestGet({request,env}){
  if(!await allowed(request,env))return reply({error:'Unauthorized'},401);
@@ -12,11 +13,11 @@ export async function onRequestPost({request,env}){
  try{const b=await request.json(),db=env.DB;
  const integer=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
  if(b.action==='voucher_settings'||b.action==='voucher_status'||b.action==='voucher_activation'){
- if(env.VIP_TEST_MODE!=='true'||new URL(request.url).hostname!=='feature-vip-rewards-review.donedeal-51i.pages.dev')return reply({error:'Preview only'},403);
- const ready=env.VIP_VOUCHER_TEST_MODE==='true'&&!!await db.prepare("SELECT name FROM sqlite_master WHERE type='trigger' AND name='dd_vip_voucher_atomic'").first();
+ if(!vipEnabled(request,env))return reply({error:'VIP unavailable'},403);
+ const ready=vipVouchersEnabled(request,env)&&!!await db.prepare("SELECT name FROM sqlite_master WHERE type='trigger' AND name='dd_vip_voucher_atomic'").first();
  if(b.action==='voucher_activation'){
  if(!integer(b.enabled,0,1))return reply({error:'Invalid activation'},400);
- if(b.enabled===1&&(!ready||b.confirmation!=='ENABLE PREVIEW VOUCHERS'))return reply({error:'Preview flag, atomic trigger and explicit confirmation required'},403);
+ if(b.enabled===1&&(!ready||b.confirmation!==(vipProduction(request,env)?'ENABLE PRODUCTION VOUCHERS':'ENABLE PREVIEW VOUCHERS')))return reply({error:'Feature gate, atomic trigger and explicit confirmation required'},403);
  const result=await db.prepare('UPDATE dd_vip_voucher_rules SET enabled=? WHERE id=1').bind(b.enabled).run();
  if(!result.meta.changes)return reply({error:'Voucher rules unavailable'},503);
  return reply({ok:true});
