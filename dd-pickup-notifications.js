@@ -1,5 +1,5 @@
 (()=>{
- if(location.hostname!=='feature-vip-rewards-review.donedeal-51i.pages.dev')return;
+ if(!['feature-vip-rewards-review.donedeal-51i.pages.dev','donedealgadgets.com','www.donedealgadgets.com'].includes(location.hostname))return;
  const history=document.getElementById('history');if(!history)return;
  const panel=document.createElement('div');panel.className='dd-pickup-panel';panel.hidden=true;panel.setAttribute('aria-label','Pickup orders');history.before(panel);
  const labels={confirmed:'Order confirmed',preparing:'Preparing your gadget',ready:'Ready for pickup',claimed:'Pickup complete',cancelled:'Order cancelled'};
