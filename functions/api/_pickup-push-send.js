@@ -12,7 +12,7 @@ export async function sendPickupPush(request,env,orderId,stage){
  if(!validEndpoint(endpoint))return {status:0};
  const unsigned=b64(enc.encode(JSON.stringify({typ:'JWT',alg:'ES256'})))+'.'+b64(enc.encode(JSON.stringify({aud:new URL(endpoint).origin,exp:Math.floor(Date.now()/1000)+3600,sub:env.VAPID_SUBJECT})));
  const sig=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,enc.encode(unsigned));
- let r;try{r=await fetch(endpoint,{method:'POST',redirect:'error',headers:{TTL:'3600',Urgency:'normal',Authorization:'vapid t='+unsigned+'.'+b64(sig)+', k='+env.VAPID_PUBLIC_KEY}})}catch(e){return {status:0,error:e.name,phase:'fetch',detail:String(e.message||'').replace(/https?:\/\/\S+/g,'[redacted]').slice(0,160)}};
+ let r;try{r=await fetch(endpoint,{method:'POST',redirect:'manual',headers:{TTL:'3600',Urgency:'normal',Authorization:'vapid t='+unsigned+'.'+b64(sig)+', k='+env.VAPID_PUBLIC_KEY}})}catch(e){return {status:0,error:e.name,phase:'fetch',detail:String(e.message||'').replace(/https?:\/\/\S+/g,'[redacted]').slice(0,160)}};
  console.info('Pickup push provider status',r.status);
  if(r.status===404||r.status===410)await env.DB.prepare('DELETE FROM dd_pickup_push_subscriptions WHERE endpoint=?').bind(endpoint).run();
  return {status:r.status};
