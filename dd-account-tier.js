@@ -50,11 +50,39 @@ body .dd-tier-hero,body .dd-tier-hero #compactProfile,body .dd-tier-hero #compac
 body .dd-tier-hero #compactProfile #compactEmail,body .dd-tier-hero #compactProfile #compactNote,body .dd-tier-hero [data-points-label],body .dd-tier-hero [data-progress-label]{color:var(--card-muted)!important}
 body .dd-tier-hero #compactProfile #compactName{opacity:1!important;-webkit-text-fill-color:var(--card-ink)!important}
 body .dd-tier-hero #compactProfile #compactEmail,body .dd-tier-hero #compactProfile #compactNote{-webkit-text-fill-color:var(--card-muted)!important}
+
+body.dd-tier-layout main{font-weight:550;line-height:1.55}
+body.dd-tier-layout main h1{font-weight:850;letter-spacing:-.045em}
+body.dd-tier-layout main h2{font-size:20px;font-weight:800;letter-spacing:-.025em}
+body.dd-tier-layout main h3{font-size:17px;font-weight:800}
+body.dd-tier-layout main h4{font-size:15px;font-weight:750}
+body.dd-tier-layout main small,body.dd-tier-layout main .muted{font-size:13px;font-weight:600;line-height:1.5}
+body.dd-tier-layout main label{font-size:13px;font-weight:750}
+body.dd-tier-layout main button:not(.link):not(.dd-account-nav button){min-height:44px;border-radius:12px!important;padding:11px 17px!important;font-size:14px!important;font-weight:750!important;letter-spacing:.005em;line-height:1.3;cursor:pointer}
+body.dd-tier-layout main #ddMembership button:not(:disabled),body.dd-tier-layout main #ddPremiumUnlock,body.dd-tier-layout main .primary{background:linear-gradient(165deg,#c52e69,#a51d50)!important;color:#fff!important;border:1px solid #b32b60!important;box-shadow:inset 0 1px 0 #ffffff35,0 3px 8px #0002!important}
+body.dd-tier-layout main button:disabled{opacity:.65;cursor:not-allowed;box-shadow:none!important}
+body.dd-tier-layout main button:focus-visible{outline:3px solid #e85b97;outline-offset:3px}
+body.dd-tier-layout main #ddMembership input{min-height:48px;border-radius:12px;font-weight:600;font-size:16px}
+body.dd-tier-layout main #ddMembership form{display:grid;gap:10px}
+body.dd-tier-layout main #ddMembership article{border-radius:18px!important;padding:18px!important}
+body.dd-tier-layout main .panel,body.dd-tier-layout main .dd-privacy-premium{border-radius:20px}
+body.dd-tier-layout .dd-tier-hero{padding:24px 20px; border-radius:24px}
+body.dd-tier-layout .dd-tier-hero #compactName{font-size:19px!important;font-weight:800!important;letter-spacing:-.025em}
+body.dd-tier-layout .dd-tier-hero #compactEmail,body.dd-tier-layout .dd-tier-hero #compactNote{font-size:13px!important;font-weight:650!important}
+body.dd-tier-layout .dd-tier-hero #compactInitials{font-size:20px;font-weight:800;width:52px;height:52px}
+body.dd-tier-layout .dd-tier-hero #unlockPrivate{background:var(--card-ink)!important;color:var(--halo)!important;border:1px solid transparent!important;box-shadow:0 2px 5px #0002!important}
+body.dd-tier-layout .dd-tier-hero [data-tier-label]{font-size:15px;font-weight:850!important;letter-spacing:.075em}
+body.dd-tier-layout .dd-tier-hero .dd-hero-balance{font-size:36px;font-weight:850;letter-spacing:-.035em}
+body.dd-tier-layout .dd-tier-hero [data-points-label],body.dd-tier-layout .dd-tier-hero [data-progress-label]{font-size:13px;font-weight:700}
+body.dd-tier-layout .dd-account-nav{gap:5px;padding:6px;border:1px solid var(--border,#8885);border-radius:16px;margin-bottom:20px}
+body.dd-tier-layout .dd-account-nav button{min-height:44px;border-radius:10px;font-size:13px;font-weight:750;padding:10px 8px;box-shadow:none}
+body.dd-tier-layout .dd-account-nav button:hover,body.dd-tier-layout .dd-account-nav button[aria-current=true]{background:#a51d50;color:#fff;box-shadow:none}
+@media(max-width:400px){body.dd-tier-layout .dd-tier-hero{padding:20px 14px}body.dd-tier-layout .dd-account-nav button{font-size:12px;padding:9px 5px}}
 `;document.head.append(style);
 const hero=document.createElement('section');hero.className='dd-tier-hero';hero.dataset.tier='basic';hero.innerHTML='<div class="dd-tier-watermark" aria-hidden="true"></div><div class="dd-hero-brand">DONEDEAL · MEMBER</div><div data-profile-slot></div><div data-tier-label style="font-weight:750"></div><div data-points-label style="font-size:13px;margin-top:12px"></div><div class="dd-hero-balance"></div><div class="dd-hero-progress" hidden><div data-progress-label></div><progress max="1" value="0" aria-label="VIP tier progress"></progress></div>';
 profile.before(hero);hero.querySelector('[data-profile-slot]').append(profile);
 const nav=document.createElement('nav');nav.className='dd-account-nav';nav.setAttribute('aria-label','Account sections');hero.after(nav);
-for(const [label,selector] of [['General','.settings'],['Security','.dd-privacy-premium'],['Orders','#historyTitle'],['VIP / Rewards','#ddMembership']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>document.querySelector(selector)?.scrollIntoView({behavior:'smooth',block:'start'});nav.append(b)}
-function render(m){const tier=m?.active&&['silver','gold','platinum','elite'].includes(m.tier)?m.tier:'basic';hero.dataset.tier=tier;const label=({basic:'Basic Member',silver:'Silver VIP',gold:'Gold VIP',platinum:'Platinum VIP',elite:'Black Elite'})[tier];hero.querySelector('.dd-tier-watermark').textContent=tier==='basic'?'DD':label.split(' ')[0].toUpperCase();hero.querySelector('[data-tier-label]').textContent=label;hero.querySelector('[data-points-label]').textContent=tier==='basic'?'Membership':'Available rewards points';hero.querySelector('.dd-hero-balance').textContent=tier==='basic'?'Basic':m.spendable_points==null?'Unavailable':Number(m.spendable_points).toLocaleString('en-PH')+' pts';const p=hero.querySelector('.dd-hero-progress');p.hidden=tier==='basic';if(!p.hidden){const bar=p.querySelector('progress');bar.hidden=!m.next_tier;p.querySelector('[data-progress-label]').textContent=m.next_tier?label+' → '+m.next_tier.label+' · '+Number(m.qualifying_points||0).toLocaleString('en-PH')+' / '+Number(m.next_tier.qualifying_points).toLocaleString('en-PH')+' pts':m.earn_bps/100+'% earning rate · '+(tier==='elite'?'Invitation-only membership':'VIP benefits');if(m.next_tier){bar.max=Math.max(1,m.next_tier.qualifying_points);bar.value=Math.max(0,Math.min(bar.max,m.qualifying_points||0))}}}
+for(const [label,selector] of [['General','.settings'],['Security','.dd-privacy-premium'],['Orders','#historyTitle'],['VIP / Rewards','#ddMembership']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{for(const item of nav.children)item.removeAttribute('aria-current');b.setAttribute('aria-current','true');document.querySelector(selector)?.scrollIntoView({behavior:'smooth',block:'start'})};nav.append(b)}
+function render(m){const tier=m?.active&&['silver','gold','platinum','elite'].includes(m.tier)?m.tier:'basic';hero.dataset.tier=tier;const label=({basic:'Guest',silver:'Silver VIP',gold:'Gold VIP',platinum:'Platinum VIP',elite:'Black Elite'})[tier];hero.querySelector('.dd-tier-watermark').textContent=tier==='basic'?'DD':label.split(' ')[0].toUpperCase();hero.querySelector('[data-tier-label]').textContent=label;hero.querySelector('[data-points-label]').textContent=tier==='basic'?'Membership':'Available rewards points';hero.querySelector('.dd-hero-balance').textContent=tier==='basic'?'Basic':m.spendable_points==null?'Unavailable':Number(m.spendable_points).toLocaleString('en-PH')+' pts';const p=hero.querySelector('.dd-hero-progress');p.hidden=tier==='basic';if(!p.hidden){const bar=p.querySelector('progress');bar.hidden=!m.next_tier;p.querySelector('[data-progress-label]').textContent=m.next_tier?label+' → '+m.next_tier.label+' · '+Number(m.qualifying_points||0).toLocaleString('en-PH')+' / '+Number(m.next_tier.qualifying_points).toLocaleString('en-PH')+' pts':m.earn_bps/100+'% earning rate · '+(tier==='elite'?'Invitation-only membership':'VIP benefits');if(m.next_tier){bar.max=Math.max(1,m.next_tier.qualifying_points);bar.value=Math.max(0,Math.min(bar.max,m.qualifying_points||0))}}}
 document.body.classList.add('dd-tier-layout');document.addEventListener('dd-membership-view',e=>render(e.detail));render({active:false});
 })();
