@@ -8,11 +8,13 @@ export async function sendPickupPush(request,env,orderId,stage){
  if(pub.length!==65||pub[0]!==4||priv.length!==32)throw Error('Invalid VAPID keys');
  const key=await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:b64(pub.slice(1,33)),y:b64(pub.slice(33)),d:b64(priv),ext:true},{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
  const rows=await env.DB.prepare('SELECT s.endpoint FROM dd_pickup_push_subscriptions s JOIN dd_pickup_notifications n ON n.customer_id=s.customer_id WHERE n.order_id=? AND n.stage=?').bind(orderId,stage).all();
- await Promise.allSettled((rows.results||[]).map(async ({endpoint})=>{
+ const results=await Promise.allSettled((rows.results||[]).map(async ({endpoint})=>{
  if(!validEndpoint(endpoint))return;
  const unsigned=b64(enc.encode(JSON.stringify({typ:'JWT',alg:'ES256'})))+'.'+b64(enc.encode(JSON.stringify({aud:new URL(endpoint).origin,exp:Math.floor(Date.now()/1000)+3600,sub:env.VAPID_SUBJECT})));
  const sig=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,enc.encode(unsigned));
  const r=await fetch(endpoint,{method:'POST',redirect:'error',headers:{TTL:'3600',Urgency:'normal',Authorization:'vapid t='+unsigned+'.'+b64(sig)+', k='+env.VAPID_PUBLIC_KEY}});
+ console.info('Pickup push provider status',r.status);
  if(r.status===404||r.status===410)await env.DB.prepare('DELETE FROM dd_pickup_push_subscriptions WHERE endpoint=?').bind(endpoint).run();
  }));
+ for(const result of results)if(result.status==='rejected')console.warn('Pickup push request failed',result.reason?.name||'Error');
 }
