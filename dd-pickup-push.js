@@ -1,10 +1,10 @@
 (()=> {
  if(location.hostname!=='feature-vip-rewards-review.donedeal-51i.pages.dev')return;
  const host=document.querySelector('main');if(!host)return;
- const box=document.createElement('section');box.className='panel';box.hidden=true;
- const title=document.createElement('h2');title.textContent='Phone notifications';
+ const box=document.createElement('section');box.className='dd-push-setting';box.hidden=true;
+ const title=document.createElement('h2');title.textContent='Order notifications';title.style.fontSize='16px';title.style.margin='0';
  const note=document.createElement('p');note.setAttribute('role','status');
- const btn=document.createElement('button');btn.type='button';btn.className='primary';box.append(title,note,btn);host.prepend(box);
+ const btn=document.createElement('button');btn.type='button';btn.className='primary';box.style.cssText='padding:16px 0 0;border-top:1px solid var(--line, #444);margin-top:12px';note.style.cssText='font-size:13px;margin:8px 0 12px';btn.style.cssText='font-size:13px;padding:10px 14px';box.append(title,note,btn);(host.querySelector('.settings')||host).append(box);
  let config,reg,sub;
  async function save(action,endpoint){const r=await fetch('/api/pickup-push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,endpoint})});if(!r.ok)throw Error('Unable to update notification settings.')}
  async function init(){
