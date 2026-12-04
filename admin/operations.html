@@ -298,6 +298,11 @@ function orderCard(o){
   const init=el('button',o.pickup_code?'Refresh pickup details':'Generate Pickup Code','secondary');
   init.onclick=async()=>{init.disabled=true;try{await post('/api/admin/orders',{action:'pickup_init',id:o.id});await loadOrders(o.id)}catch(e){pickup.append(el('p',e.message,'orderNotice'));init.disabled=false}};
   if(!o.pickup_code&&stage!=='cancelled'&&stage!=='claimed')pickup.append(init);
+  if(location.hostname==='feature-vip-rewards-review.donedeal-51i.pages.dev'&&stage!=='pending'){
+   const test=el('button','Retry push notification (preview)','secondary'),result=el('p','','orderNotice');
+   test.type='button';test.onclick=async()=>{test.disabled=true;result.textContent='Testing delivery…';try{const d=await post('/api/admin/orders',{action:'pickup_push_test',id:o.id});result.textContent='Push provider result: '+JSON.stringify(d.delivery||[])}catch(e){result.textContent=e.message}finally{test.disabled=false}};
+   pickup.append(test,result);
+  }
   const next={pending:'confirmed',confirmed:'preparing',preparing:'ready',ready:'claimed'}[stage];
   if(next&&o.pickup_code){
    const claimant=el('input');claimant.placeholder='Claimant full name';
