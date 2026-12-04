@@ -1,4 +1,3 @@
-import {vipEnabled} from '../_vip-feature-gate.js';
 const cookieName='__Host-dd_customer';
 const enc=new TextEncoder();
 const reply=(data,status=200,headers={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store',...headers}});
@@ -14,15 +13,8 @@ export async function onRequestPost({request,env}){
  if(request.headers.get('Origin')!==new URL(request.url).origin)return reply({error:'Forbidden'},403);
  try{const v=token(request);if(v){
  const h=await hash(v);
- if(vipEnabled(request,env)){
- const b=await request.json();
- const endpoint=b?.push_endpoint;
- if(typeof endpoint==='string'&&endpoint.length<=2048){
- await env.DB.batch([
- env.DB.prepare('DELETE FROM dd_pickup_push_subscriptions WHERE endpoint=? AND customer_id=(SELECT customer_id FROM dd_customer_sessions WHERE token_hash=?)').bind(endpoint,h),
- env.DB.prepare('DELETE FROM dd_customer_sessions WHERE token_hash=?').bind(h)]);
- }else await env.DB.prepare('DELETE FROM dd_customer_sessions WHERE token_hash=?').bind(h).run();
- }else await env.DB.prepare('DELETE FROM dd_customer_sessions WHERE token_hash=?').bind(h).run();
+ await env.DB.prepare('DELETE FROM dd_customer_sessions WHERE token_hash=?').bind(h).run();
+ try{await env.DB.prepare('DELETE FROM dd_pickup_push_subscriptions WHERE session_hash=?').bind(h).run()}catch{ /* Revoked sessions cannot receive new pushes; cleanup is best effort. */ }
  }
  return reply({authenticated:false},200,{'Set-Cookie':cookieName+'=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0'});
  }catch{return reply({error:'Unable to sign out'},503)}
