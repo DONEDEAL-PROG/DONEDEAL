@@ -27,7 +27,7 @@ function saveDetails(){if(!$('remember').checked)return;const address=fields(add
 function forgetDetails(){try{vaultStorage.removeItem(savedKey)}catch{$('saveStatus').textContent='Unable to remove saved details. Please clear this site’s browser data.';return}saved=null;$('remember').checked=false;$('forget').hidden=true;$('saveStatus').textContent='Saved details removed from this browser.'}
 let appliedVoucher=null,voucherPending=false,voucherVersion=0;
 const voucherInput=$('ddVoucherPreview'),voucherButton=voucherInput.nextElementSibling,voucherNote=voucherButton.nextElementSibling;
-const voucherPreview=location.hostname==='feature-vip-rewards-review.donedeal-51i.pages.dev';
+const voucherPreview=['feature-vip-rewards-review.donedeal-51i.pages.dev','donedealgadgets.com','www.donedealgadgets.com'].includes(location.hostname);
 let walletSelect=null;function clearVoucher(){if(walletSelect)walletSelect.value='';voucherVersion++;appliedVoucher=null;voucherPending=false;if(voucherPreview){voucherButton.disabled=false;voucherNote.textContent='Apply your voucher again after changing the cart or code.'}if(quote)$('total').textContent=$('mobileTotal').textContent=money(quote.total);updateSubmit()}
 function updateSubmit(){ $('pay').disabled=!quote||submitting||completed||voucherPending; }
 if(voucherPreview){
