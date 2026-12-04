@@ -1,7 +1,7 @@
 const CACHE = 'dd-pwa-offline-v1';
 const OFFLINE = '/pwa/offline.html';
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.add(new Request(OFFLINE, {cache:'reload', credentials:'omit'}))));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.add(new Request(OFFLINE, {cache:'reload', credentials:'omit'}))).then(()=>self.location.hostname==='feature-vip-rewards-review.donedeal-51i.pages.dev'?self.skipWaiting():undefined));
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('dd-pwa-offline-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
