@@ -81,9 +81,11 @@
     nav.appendChild(el);
   });
   document.body.appendChild(nav);
+  if(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true){let revision=0;async function refreshAuctionTab(){const seq=++revision;nav.querySelector('[data-dd-auction-tab]')?.remove();try{const res=await fetch('/api/vip/auctions',{cache:'no-store',credentials:'same-origin'});if(!res.ok||seq!==revision)return;const a=document.createElement('a');a.href='/auctions.html';a.dataset.ddAuctionTab='1';a.innerHTML=icon('<path d="m14 3 7 7-4 4-7-7zM10 7l-4 4 7 7 4-4M12 12 3 21M14 21h8"/>')+'<span>Bidding</span>';if(path.includes('auctions')){a.classList.add('dd-active');a.setAttribute('aria-current','page')}nav.insertBefore(a,nav.querySelector('[data-dd-cart-badge-target]'));}catch{}}refreshAuctionTab();window.addEventListener('dd-account-changed',refreshAuctionTab);window.addEventListener('pageshow',refreshAuctionTab);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAuctionTab()});}
+
   nav.addEventListener('click', e => { const item=e.target.closest('a,button'); if(item && !matchMedia('(prefers-reduced-motion: reduce)').matches){item.classList.remove('dd-motion-reveal');void item.offsetWidth;item.classList.add('dd-motion-reveal');} });
   const cartOverlay=document.getElementById('cartOverlay');
-  if(cartOverlay){const sync=()=>{const cartOpen=cartOverlay.classList.contains('open');nav.querySelectorAll('a,button').forEach((el,i)=>{const selected=cartOpen?i===3:['home','shop','heart','cart','account'][i]===active;el.classList.toggle('dd-active',selected);if(selected)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')})};new MutationObserver(sync).observe(cartOverlay,{attributes:true,attributeFilter:['class']});sync()}
+  if(cartOverlay){const sync=()=>{const cartOpen=cartOverlay.classList.contains('open');nav.querySelectorAll('a,button').forEach((el,i)=>{const selected=cartOpen?el.hasAttribute('data-dd-cart-badge-target'):el.hasAttribute('data-dd-auction-tab')?path.includes('auctions'):['home','shop','heart','cart','account'][Array.from(nav.children).filter(n=>!n.hasAttribute('data-dd-auction-tab')).indexOf(el)]===active;el.classList.toggle('dd-active',selected);if(selected)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')})};new MutationObserver(sync).observe(cartOverlay,{attributes:true,attributeFilter:['class']});sync()}
 
   if(document.querySelector('main#home>.hero')){
     const hero=document.createElement('section');
