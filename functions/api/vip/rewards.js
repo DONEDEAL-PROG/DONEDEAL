@@ -4,7 +4,7 @@ async function member(request,db){
  const token=cookies.length===1?cookies[0].slice('__Host-dd_customer='.length):'';
  if(!/^[a-f0-9]{64}$/.test(token))return null;
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),b=>b.toString(16).padStart(2,'0')).join('');
- return db.prepare("SELECT m.id,t.rank FROM dd_customer_sessions s JOIN dd_vip_members m ON m.identity_subject=s.customer_id JOIN dd_vip_tiers t ON t.id=m.tier_id WHERE s.token_hash=? AND s.expires_at>? AND m.status='active' AND (m.tier_id='elite' OR julianday(m.paid_until)>julianday('now'))").bind(hash,Math.floor(Date.now()/1000)).first();
+ return db.prepare("SELECT m.id,t.rank FROM dd_customer_sessions s JOIN dd_vip_members m ON m.identity_subject=s.customer_id JOIN dd_vip_tiers t ON t.id=m.tier_id WHERE s.token_hash=? AND s.expires_at>? AND m.status='active'").bind(hash,Math.floor(Date.now()/1000)).first();
 }
 const preview=(request,env)=>env.VIP_TEST_MODE==='true'&&new URL(request.url).hostname==='feature-vip-rewards-review.donedeal-51i.pages.dev';
 export async function onRequestGet({request,env}){
