@@ -20,7 +20,7 @@ export async function onRequest({request,env}){
  if(b.action==='status'){const row=await env.DB.prepare('SELECT 1 AS active FROM dd_pickup_push_subscriptions WHERE endpoint=? AND customer_id=? AND session_hash=?').bind(b.endpoint,user.customer_id,hash).first();return reply({active:!!row})}
  if(b.action==='unsubscribe'){await env.DB.prepare('DELETE FROM dd_pickup_push_subscriptions WHERE endpoint=? AND customer_id=?').bind(b.endpoint,user.customer_id).run();return reply({ok:true})}
  if(!env.VAPID_PUBLIC_KEY||!env.VAPID_PRIVATE_KEY||!env.VAPID_SUBJECT)return reply({error:'Push not configured'},503);
- await env.DB.prepare('INSERT INTO dd_pickup_push_subscriptions(endpoint,customer_id,session_hash) SELECT ?,customer_id,token_hash FROM dd_customer_sessions WHERE token_hash=? AND expires_at>CAST(strftime('%s','now') AS INTEGER) ON CONFLICT(endpoint) DO UPDATE SET customer_id=excluded.customer_id,session_hash=excluded.session_hash').bind(b.endpoint,hash).run();
+ await env.DB.prepare('INSERT INTO dd_pickup_push_subscriptions(endpoint,customer_id,session_hash) SELECT ?,customer_id,token_hash FROM dd_customer_sessions WHERE token_hash=? AND expires_at>CAST(strftime(\'%s\',\'now\') AS INTEGER) ON CONFLICT(endpoint) DO UPDATE SET customer_id=excluded.customer_id,session_hash=excluded.session_hash').bind(b.endpoint,hash).run();
  return reply({ok:true});
  }catch{return reply({error:'Push subscription unavailable'},503)}
 }
