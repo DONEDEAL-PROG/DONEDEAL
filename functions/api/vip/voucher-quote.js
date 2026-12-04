@@ -11,7 +11,7 @@ export async function onRequestPost({request,env}){
  if(typeof b.code!=='string'||!/^DD-[A-F0-9]{32}$/i.test(b.code.trim()))return err('Invalid voucher code');
  const q=await priceCart(env.DB,b.items);
  const v=await env.DB.prepare(`SELECT v.value FROM dd_vouchers v JOIN dd_vip_members m ON m.id=v.member_id JOIN dd_customer_sessions s ON s.customer_id=m.identity_subject
- WHERE s.token_hash=? AND s.expires_at>? AND m.status='active' AND (m.tier_id='elite' OR julianday(m.paid_until)>julianday('now'))
+ WHERE s.token_hash=? AND s.expires_at>? AND m.status='active'
  AND v.code=? COLLATE NOCASE AND v.kind='points' AND v.enabled=1 AND v.usage_limit=1 AND julianday(v.expires_at)>julianday('now')
  AND v.min_spend_centavos<=? AND v.value<=? AND NOT EXISTS(SELECT 1 FROM dd_voucher_usage u WHERE u.voucher_id=v.id AND u.status IN ('reserved','used'))`).bind(hash,Math.floor(Date.now()/1000),b.code.trim(),q.total,q.total).first();
  if(!v)return err('Voucher unavailable or minimum purchase not met',409);
