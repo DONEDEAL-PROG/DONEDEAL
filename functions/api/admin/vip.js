@@ -1,7 +1,7 @@
 import {allowed,reply,originOK} from './_auth.js';
 export async function onRequestGet({request,env}){
  if(!await allowed(request,env))return reply({error:'Unauthorized'},401);
- try{const queries=['SELECT * FROM dd_vip_settings','SELECT * FROM dd_vip_tiers ORDER BY rank','SELECT * FROM dd_rewards_catalog ORDER BY title','SELECT m.id,c.email,m.tier_id,m.status,m.paid_until FROM dd_vip_members m LEFT JOIN dd_customer_identities c ON c.id=m.identity_subject ORDER BY m.created_at DESC LIMIT 100','SELECT id,email,verified_at FROM dd_customer_identities ORDER BY created_at DESC LIMIT 100'];
+ try{const queries=['SELECT * FROM dd_vip_settings','SELECT * FROM dd_vip_tiers ORDER BY rank','SELECT * FROM dd_rewards_catalog ORDER BY title','SELECT m.id,c.email,m.tier_id,m.status,(SELECT COALESCE(SUM(p.qualifying_delta),0) FROM dd_points_ledger p WHERE p.member_id=m.id) AS qualifying_points FROM dd_vip_members m LEFT JOIN dd_customer_identities c ON c.id=m.identity_subject ORDER BY m.created_at DESC LIMIT 100','SELECT id,email,verified_at FROM dd_customer_identities ORDER BY created_at DESC LIMIT 100'];
  const rows=await env.DB.batch(queries.map(q=>env.DB.prepare(q)));
  return reply(Object.fromEntries(['settings','tiers','rewards','members','accounts'].map((k,i)=>[k,rows[i].results])));
  }catch{return reply({error:'VIP database unavailable'},503)}
