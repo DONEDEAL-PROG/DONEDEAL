@@ -87,6 +87,14 @@ body.dd-tier-layout[data-membership-tier=elite]{--action-top:#392c38;--action-bo
 body.dd-tier-layout main #ddMembership button:not(:disabled),body.dd-tier-layout main #ddPremiumUnlock,body.dd-tier-layout main .primary,body.dd-tier-layout main .dd-tier-hero #unlockPrivate{background:linear-gradient(165deg,var(--action-top),var(--action-bottom))!important;color:var(--action-ink)!important;border:1px solid var(--action-edge)!important;box-shadow:inset 0 1px 0 #ffffff30,0 3px 8px #0002!important}
 body.dd-tier-layout .dd-account-nav button:hover,body.dd-tier-layout .dd-account-nav button[aria-current=true]{background:linear-gradient(165deg,var(--action-top),var(--action-bottom));color:var(--action-ink)}
 body.dd-tier-layout main button:focus-visible{outline-color:var(--action-edge)}
+
+body.dd-tier-layout .dd-tier-hero[data-tier=elite]{--card-ink:#fff4fa;--card-muted:#e8cbdc;background:radial-gradient(ellipse at 95% 0%,#452b3b 0%,transparent 45%),linear-gradient(145deg,#18151b 0%,#08080b 42%,#101014 78%,#241822 100%);border:1px solid #bc8ba5;box-shadow:0 0 5px #e4a9cb66,0 0 22px #cf82ae45,0 0 48px #a95d9230,0 12px 28px #0005,inset 0 1px 1px #f6cce77a}
+body.dd-tier-layout .dd-tier-hero[data-tier=elite]:before{background:linear-gradient(125deg,transparent 24%,#d9b4ca12 38%,#fff1fa18 43%,transparent 55%);}
+body.dd-tier-layout .dd-tier-hero[data-tier=elite] [data-tier-label]{color:#f3cde2!important;text-shadow:0 0 12px #d995bd55}
+body.dd-tier-layout .dd-tier-hero[data-tier=elite] .dd-hero-balance{color:#fff!important;text-shadow:0 0 16px #e8b1d34a}
+body.dd-tier-layout[data-membership-tier=elite]{--action-top:#1c1920;--action-bottom:#08080b;--action-ink:#ffe6f3;--action-edge:#a87995}
+body.dd-tier-layout[data-membership-tier=elite] main #ddMembership button:not(:disabled),body.dd-tier-layout[data-membership-tier=elite] main #ddPremiumUnlock,body.dd-tier-layout[data-membership-tier=elite] main .primary,body.dd-tier-layout[data-membership-tier=elite] main .dd-tier-hero #unlockPrivate{box-shadow:inset 0 1px 0 #e7b5d04a,0 0 12px #c47da744,0 3px 8px #0004!important}
+body.dd-tier-layout[data-membership-tier=elite] .dd-account-nav button[aria-current=true]{border:1px solid #a87995;box-shadow:0 0 10px #c47da744}
 `;document.head.append(style);
 const hero=document.createElement('section');hero.className='dd-tier-hero';hero.dataset.tier='basic';hero.innerHTML='<div class="dd-tier-watermark" aria-hidden="true"></div><div class="dd-hero-brand">DONEDEAL · MEMBER</div><div data-profile-slot></div><div data-tier-label style="font-weight:750"></div><div data-points-label style="font-size:13px;margin-top:12px"></div><div class="dd-hero-balance"></div><div class="dd-hero-progress" hidden><div data-progress-label></div><progress max="1" value="0" aria-label="VIP tier progress"></progress></div>';
 profile.before(hero);hero.querySelector('[data-profile-slot]').append(profile);
