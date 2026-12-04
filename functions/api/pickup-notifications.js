@@ -16,7 +16,7 @@ export async function onRequest({request,env}){
  if(request.method==='POST'){
  const b=await request.json();
  if(!Number.isSafeInteger(b.read_through)||b.read_through<1)return reply({error:'Invalid notification'},400);
- await db.prepare('UPDATE dd_pickup_notifications SET read_at=CURRENT_TIMESTAMP WHERE customer_id=? AND id<=? AND read_at IS NULL').bind(user.customer_id,b.read_through).run();
+ if(typeof b.order_id==='string'&&b.order_id.length<=100)await db.prepare('UPDATE dd_pickup_notifications SET read_at=CURRENT_TIMESTAMP WHERE customer_id=? AND order_id=? AND id<=? AND read_at IS NULL').bind(user.customer_id,b.order_id,b.read_through).run();else return reply({error:'Order required'},400);
  return reply({ok:true});
  }
  const inbox=await db.prepare(`SELECT n.id,n.order_id,n.stage,n.created_at,n.read_at,
