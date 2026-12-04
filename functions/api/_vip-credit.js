@@ -11,7 +11,7 @@ export function vipCredit(request,env,id){
  WHERE l.order_id=? AND o.status='delivered' AND x.payment_status='paid' AND NOT EXISTS(SELECT 1 FROM dd_points_ledger r WHERE r.source_key='reverse:'||l.order_id) AND m.status<>'suspended' AND l.eligible_centavos*l.earn_bps>=1000000
  ON CONFLICT(source_key) DO NOTHING`).bind(id),
  db.prepare(`UPDATE dd_vip_members SET tier_id=(SELECT t.id FROM dd_vip_tiers t WHERE t.invite_only=0 AND t.qualifying_points<= (SELECT COALESCE(SUM(p.qualifying_delta),0) FROM dd_points_ledger p WHERE p.member_id=dd_vip_members.id) ORDER BY t.rank DESC LIMIT 1)
- WHERE id=(SELECT member_id FROM dd_vip_order_links WHERE order_id=?) AND status='active' AND tier_id<>'elite' AND julianday(paid_until)>julianday('now')
+ WHERE id=(SELECT member_id FROM dd_vip_order_links WHERE order_id=?) AND status='active' AND tier_id<>'elite'
  AND EXISTS(SELECT 1 FROM dd_points_ledger WHERE source_key='earn:'||?)
  AND EXISTS(SELECT 1 FROM dd_vip_tiers t WHERE t.invite_only=0 AND t.rank>(SELECT rank FROM dd_vip_tiers WHERE id=dd_vip_members.tier_id) AND t.qualifying_points<=(SELECT COALESCE(SUM(p.qualifying_delta),0) FROM dd_points_ledger p WHERE p.member_id=dd_vip_members.id))`).bind(id,id)
  ];
