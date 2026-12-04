@@ -18,6 +18,13 @@ export async function onRequestPost({request,env,waitUntil}){
  if(!env.DB)return reply({error:'Database missing'},503);
  try{
   const b=await request.json();
+  if(b.action==='pickup_push_test'){
+   if(env.VIP_TEST_MODE!=='true'||new URL(request.url).hostname!=='feature-vip-rewards-review.donedeal-51i.pages.dev')return reply({error:'Unavailable'},404);
+   if(!validText(b.id,100))return reply({error:'Invalid order'},400);
+   const n=await env.DB.prepare('SELECT stage FROM dd_pickup_notifications WHERE order_id=? ORDER BY id DESC LIMIT 1').bind(b.id).first();
+   if(!n)return reply({error:'No notification found'},404);
+   try{return reply({ok:true,delivery:await sendPickupPush(request,env,b.id,n.stage)||[]})}catch{return reply({error:'Push configuration or signing failed'},503)}
+  }
   if(b.action==='pickup_init'){
    if(!validText(b.id,100))return reply({error:'Invalid order'},400);
    const row=await env.DB.prepare(`SELECT o.status,m.fulfillment FROM store_orders o JOIN store_order_meta m ON m.order_id=o.id WHERE o.id=?`).bind(b.id).first();
