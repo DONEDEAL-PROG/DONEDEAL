@@ -23,7 +23,7 @@ export async function onRequestPost({request,env}){
    const token=cookies.length===1?cookies[0].slice('__Host-dd_customer='.length):'';
    if(/^[a-f0-9]{64}$/.test(token)){
     const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),b=>b.toString(16).padStart(2,'0')).join('');
-    const owned=await env.DB.prepare(`SELECT p.pickup_code FROM store_pickup_tracking p JOIN store_orders o ON o.id=p.order_id JOIN dd_vip_order_links l ON l.order_id=p.order_id JOIN dd_vip_members m ON m.id=l.member_id JOIN dd_customer_sessions s ON s.customer_id=m.identity_subject WHERE p.order_id=? AND p.pickup_status='ready' AND o.status NOT IN ('cancelled','delivered') AND s.token_hash=? AND s.expires_at>?`).bind(id,hash,Math.floor(Date.now()/1000)).first();
+    const owned=await env.DB.prepare(`SELECT p.pickup_code FROM store_pickup_tracking p JOIN store_orders o ON o.id=p.order_id JOIN dd_customer_order_links l ON l.order_id=p.order_id JOIN dd_customer_sessions s ON s.customer_id=l.customer_id WHERE p.order_id=? AND p.pickup_status='ready' AND o.status NOT IN ('cancelled','delivered') AND s.token_hash=? AND s.expires_at>?`).bind(id,hash,Math.floor(Date.now()/1000)).first();
     pickupCode=owned?.pickup_code||null;
    }
   }
