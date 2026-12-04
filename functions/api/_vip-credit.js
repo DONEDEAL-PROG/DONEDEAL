@@ -1,6 +1,7 @@
+import {vipEnabled} from './_vip-feature-gate.js';
 // Append to the same D1 batch as the order status updates.
 export function vipCredit(request,env,id){
- if(env.VIP_TEST_MODE!=='true'||new URL(request.url).hostname!=='feature-vip-rewards-review.donedeal-51i.pages.dev')return [];
+ if(!vipEnabled(request,env))return [];
  const db=env.DB;
  return [
  db.prepare(`INSERT INTO dd_points_ledger(id,member_id,kind,points,qualifying_delta,source_key,order_id)
