@@ -11,7 +11,18 @@ export async function onRequestGet({request,env}){
 }
 export async function onRequestPost({request,env}){
  if(request.headers.get('Origin')!==new URL(request.url).origin)return reply({error:'Forbidden'},403);
- try{const v=token(request);if(v)await env.DB.prepare('DELETE FROM dd_customer_sessions WHERE token_hash=?').bind(await hash(v)).run();
+ try{const v=token(request);if(v){
+ const h=await hash(v);
+ if(env.VIP_TEST_MODE==='true'&&new URL(request.url).hostname==='feature-vip-rewards-review.donedeal-51i.pages.dev'){
+ const b=await request.json();
+ const endpoint=b?.push_endpoint;
+ if(typeof endpoint==='string'&&endpoint.length<=2048){
+ await env.DB.batch([
+ env.DB.prepare('DELETE FROM dd_pickup_push_subscriptions WHERE endpoint=? AND customer_id=(SELECT customer_id FROM dd_customer_sessions WHERE token_hash=?)').bind(endpoint,h),
+ env.DB.prepare('DELETE FROM dd_customer_sessions WHERE token_hash=?').bind(h)]);
+ }else await env.DB.prepare('DELETE FROM dd_customer_sessions WHERE token_hash=?').bind(h).run();
+ }else await env.DB.prepare('DELETE FROM dd_customer_sessions WHERE token_hash=?').bind(h).run();
+ }
  return reply({authenticated:false},200,{'Set-Cookie':cookieName+'=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0'});
  }catch{return reply({error:'Unable to sign out'},503)}
 }
