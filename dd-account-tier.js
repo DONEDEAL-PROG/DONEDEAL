@@ -18,6 +18,25 @@ const style=document.createElement('style');style.textContent=`
 .dd-account-nav button:focus-visible{outline:2px solid #ed4082}
 .dd-account-nav button:hover{background:#8882}
 body.dd-tier-layout .dd-legacy-vip-face{display:none!important}
+
+.dd-tier-hero{padding:20px 18px 18px;border-radius:24px;isolation:isolate;background:linear-gradient(155deg,#fff 0%,#fff 35%,#f4f1f3 67%,#fff 100%);box-shadow:inset 0 1px 2px #fff,0 12px 30px #0003}
+.dd-tier-hero:before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(125deg,transparent 18%,#ffffff65 37%,#ffffff12 49%,transparent 58%);border-radius:inherit}
+.dd-tier-hero[data-tier=silver]{background:linear-gradient(145deg,#f6f8fc,#a0a8b5 28%,#e8edf5 46%,#7b8594 76%,#d8dee7);color:#17202c}
+.dd-tier-hero[data-tier=gold]{background:linear-gradient(145deg,#fff1bf,#b48a42 30%,#f9e4a7 49%,#94702d 78%,#e7ca80);color:#30220d}
+.dd-tier-hero[data-tier=platinum]{background:linear-gradient(145deg,#d9e9f6,#526d89 32%,#adc7dc 48%,#334b64 80%,#6d8da7);color:#101b28}
+.dd-tier-hero[data-tier=elite]{background:linear-gradient(145deg,#59404e,#151219 32%,#30232d 48%,#09090e 78%,#503544);color:#fce4ee;border-color:#b7849b}
+.dd-tier-hero #compactProfile{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;color:inherit!important;padding:0!important;margin:16px 0!important;border-radius:0!important}
+.dd-tier-hero #compactProfile:before,.dd-tier-hero #compactProfile:after{display:none!important}
+.dd-tier-hero #compactProfile .dd-compact-avatar{background:linear-gradient(145deg,#f5d9e4,#a56b85);color:#35202c;border:1px solid #ffffff99;box-shadow:inset 0 1px 2px #fff8;width:46px;height:46px}
+.dd-tier-hero #unlockPrivate{background:#ffffff26!important;color:inherit!important;border:1px solid currentColor!important;box-shadow:none!important}
+.dd-tier-hero .dd-tier-watermark{font-size:70px;top:auto;bottom:0;right:14px;opacity:.08}
+.dd-tier-hero [data-tier-label]{font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+.dd-tier-hero .dd-hero-balance{font-size:29px}
+.dd-tier-hero[data-tier=basic] [data-points-label],.dd-tier-hero[data-tier=basic] .dd-hero-balance{display:none}
+.dd-tier-hero .dd-hero-progress{border-color:#ffffff60;background:#ffffff24}
+.dd-account-nav{gap:0;border-bottom:1px solid #8884}
+.dd-account-nav button{border:0;border-radius:0;font-size:12px;padding:12px 5px}
+.dd-account-nav button:focus,.dd-account-nav button:hover{box-shadow:inset 0 -2px #ed4082;background:transparent}
 `;document.head.append(style);
 const hero=document.createElement('section');hero.className='dd-tier-hero';hero.dataset.tier='basic';hero.innerHTML='<div class="dd-tier-watermark" aria-hidden="true"></div><div class="dd-hero-brand">DONEDEAL · MEMBER</div><div data-profile-slot></div><div data-tier-label style="font-weight:750"></div><div data-points-label style="font-size:13px;margin-top:12px"></div><div class="dd-hero-balance"></div><div class="dd-hero-progress" hidden><div data-progress-label></div><progress max="1" value="0" aria-label="VIP tier progress"></progress></div>';
 profile.before(hero);hero.querySelector('[data-profile-slot]').append(profile);
