@@ -1,3 +1,4 @@
+import {vipEnabled} from './_vip-feature-gate.js';
 import {canCancel} from './_customer-order.js';
 import {json,err} from './_shared.js';
 const normPhone = v => String(v||'').replace(/[^0-9]/g,'').replace(/^63(?=9[0-9]{9}$)/,'0');
@@ -18,7 +19,7 @@ export async function onRequestPost({request,env}){
   let customer={};try{customer=JSON.parse(row.customer_json||'{}')}catch{}
   if(!customer.phone||normPhone(customer.phone)!==phone)return err('Order not found or phone number does not match',404);
   let pickupCode=null;
-  if(row.fulfillment==='pickup'&&row.pickup_status==='ready'&&!['cancelled','delivered'].includes(row.status)&&env.VIP_TEST_MODE==='true'&&new URL(request.url).hostname==='feature-vip-rewards-review.donedeal-51i.pages.dev'&&request.headers.get('Origin')===new URL(request.url).origin){
+  if(row.fulfillment==='pickup'&&row.pickup_status==='ready'&&!['cancelled','delivered'].includes(row.status)&&vipEnabled(request,env)&&request.headers.get('Origin')===new URL(request.url).origin){
    const cookies=(request.headers.get('Cookie')||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith('__Host-dd_customer='));
    const token=cookies.length===1?cookies[0].slice('__Host-dd_customer='.length):'';
    if(/^[a-f0-9]{64}$/.test(token)){
