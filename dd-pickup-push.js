@@ -4,7 +4,7 @@
  const box=document.createElement('section');box.className='dd-push-setting';box.hidden=true;
  const title=document.createElement('h2');title.textContent='Order notifications';title.style.fontSize='16px';title.style.margin='0';
  const note=document.createElement('p');note.setAttribute('role','status');
- const btn=document.createElement('button');btn.type='button';btn.className='primary';box.style.cssText='padding:16px 0 0;border-top:1px solid var(--line, #444);margin-top:12px';note.style.cssText='font-size:13px;margin:8px 0 12px';btn.style.cssText='font-size:13px;padding:10px 14px';box.append(title,note,btn);(host.querySelector('.settings')||host).append(box);
+ const btn=document.createElement('button');btn.type='button';btn.className='primary';box.style.cssText='padding:16px 0 0;border-top:1px solid var(--line, #444);margin-top:12px';note.style.cssText='font-size:13px;margin:8px 0 12px';btn.style.cssText='font-size:13px;padding:10px 14px';box.append(title,note,btn);const settings=host.querySelector('.settings');if(settings)settings.after(box);else host.append(box);
  let config,reg,sub,active=false;
  async function save(action,endpoint){const r=await fetch('/api/pickup-push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,endpoint})});if(!r.ok)throw Error('Unable to update notification settings.');return r.json()}
  async function init(){
