@@ -4,13 +4,14 @@
  const panel=document.createElement('div');panel.className='dd-pickup-panel';panel.hidden=true;panel.setAttribute('aria-label','Pickup orders');history.before(panel);
  const labels={confirmed:'Order confirmed',preparing:'Preparing your gadget',ready:'Ready for pickup',claimed:'Pickup complete',cancelled:'Order cancelled'};
  const node=(tag,value)=>{const e=document.createElement(tag);e.textContent=value;return e};
- let busy=false,last='';
+ let busy=false,last='',revision=0;
  async function refresh(){
- if(busy)return;busy=true;
+ if(busy)return;busy=true;const currentRevision=revision;
  try{
  const r=await fetch('/api/pickup-notifications',{cache:'no-store'});
+ if(currentRevision!==revision)return;
  if(!r.ok){document.dispatchEvent(new CustomEvent('dd-order-unread',{detail:0}));panel.hidden=true;panel.replaceChildren();last='';return}
- const d=await r.json(),snapshot=JSON.stringify(d);document.dispatchEvent(new CustomEvent('dd-order-unread',{detail:Number(d.unread)||0}));if(snapshot===last)return;last=snapshot;
+ const d=await r.json();if(currentRevision!==revision)return;const snapshot=JSON.stringify(d);document.dispatchEvent(new CustomEvent('dd-order-unread',{detail:Number(d.unread)||0}));if(snapshot===last)return;last=snapshot;
  const orders=new Map();
  for(const n of d.notifications){if(!orders.has(n.order_id))orders.set(n.order_id,{...n,unread:false});if(!n.read_at)orders.get(n.order_id).unread=true}
  panel.replaceChildren();panel.hidden=!orders.size;
@@ -25,7 +26,7 @@
  if(n.unread){const read=node('button','Acknowledge update');read.type='button';read.className='link';read.style.display='block';read.onclick=async()=>{read.disabled=true;try{const res=await fetch('/api/pickup-notifications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({read_through:n.id,order_id:n.order_id})});if(res.ok){last='';await refresh()}else read.disabled=false}catch{read.disabled=false}};actions.append(read)}
  card.append(actions);panel.append(card);
  }
- }catch{panel.hidden=true;panel.replaceChildren();last=''}finally{busy=false}
+ }catch{if(currentRevision===revision){panel.hidden=true;panel.replaceChildren();last='';document.dispatchEvent(new CustomEvent('dd-order-unread',{detail:0}))}}finally{busy=false;if(currentRevision!==revision)refresh()}
  }
- document.addEventListener('dd-account-refresh',refresh);window.addEventListener('dd-account-changed',()=>{last='';document.dispatchEvent(new CustomEvent('dd-order-unread',{detail:0}));refresh()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});setInterval(()=>{if(!document.hidden)refresh()},15000);refresh();
+ document.addEventListener('dd-account-refresh',refresh);window.addEventListener('dd-account-changed',()=>{revision++;last='';panel.hidden=true;panel.replaceChildren();document.dispatchEvent(new CustomEvent('dd-order-unread',{detail:0}));refresh()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});setInterval(()=>{if(!document.hidden)refresh()},15000);refresh();
 })();
