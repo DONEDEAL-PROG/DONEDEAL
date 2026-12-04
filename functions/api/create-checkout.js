@@ -1,3 +1,4 @@
+import {vipEnabled,vipVouchersEnabled} from './_vip-feature-gate.js';
 import {json,err,priceCart,sameOrigin} from './_shared.js';
 export async function onRequestPost({request,env}){
  if(!sameOrigin(request))return err('Origin not allowed',403);
@@ -13,7 +14,7 @@ export async function onRequestPost({request,env}){
   const id='DD-'+crypto.randomUUID();
   let discount=0, voucher=null, voucherHash=null;
   if(b.voucher_code){
-   if(env.VIP_TEST_MODE!=='true'||env.VIP_VOUCHER_TEST_MODE!=='true'||new URL(request.url).hostname!=='feature-vip-rewards-review.donedeal-51i.pages.dev'||request.headers.get('Origin')!==new URL(request.url).origin)return err('Voucher checkout unavailable',403);
+   if(!vipVouchersEnabled(request,env)||request.headers.get('Origin')!==new URL(request.url).origin)return err('Voucher checkout unavailable',403);
    if(!await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='trigger' AND name='dd_vip_checkout_reservation_guard'").first())return err('Voucher checkout not configured',503);
    if(typeof b.voucher_code!=='string'||!/^DD-[A-F0-9]{32}$/i.test(b.voucher_code.trim()))return err('Invalid voucher');
    const tokens=(request.headers.get('Cookie')||'').split(';').map(s=>s.trim()).filter(s=>s.startsWith('__Host-dd_customer='));
@@ -32,7 +33,7 @@ export async function onRequestPost({request,env}){
    try{affiliate=await env.DB.prepare("SELECT id,commission_bps FROM dd_affiliates WHERE referral_code=? AND status='approved'").bind(refCode).first()}catch(e){console.warn('Partner migration not yet installed',e)}
   }
   const vip=[];
-  if(env.VIP_TEST_MODE==='true' && new URL(request.url).hostname==='feature-vip-rewards-review.donedeal-51i.pages.dev'){
+  if(vipEnabled(request,env)){
    const cookies=(request.headers.get('Cookie')||'').split(';').map(s=>s.trim()).filter(s=>s.startsWith('__Host-dd_customer='));
    const token=cookies.length===1?cookies[0].slice('__Host-dd_customer='.length):'';
    if(/^[a-f0-9]{64}$/.test(token)){
