@@ -104,6 +104,26 @@ body.dd-tier-layout .dd-tier-hero[data-tier=elite] #compactInitials{background:l
 body.dd-tier-layout[data-membership-tier=elite]{--action-top:#1e1e24;--action-bottom:#08080b;--action-ink:#f5f5fa;--action-edge:#9696a4}
 body.dd-tier-layout[data-membership-tier=elite] main #ddMembership button:not(:disabled),body.dd-tier-layout[data-membership-tier=elite] main #ddPremiumUnlock,body.dd-tier-layout[data-membership-tier=elite] main .primary,body.dd-tier-layout[data-membership-tier=elite] main .dd-tier-hero #unlockPrivate{box-shadow:inset 0 1px 0 #e7e7f04a,0 0 12px #c4c4d444,0 3px 8px #0004!important}
 body.dd-tier-layout[data-membership-tier=elite] .dd-account-nav button[aria-current=true]{border-color:#9696a4;box-shadow:0 0 10px #c4c4d444}
+
+body.dd-tier-layout .dd-voucher-balance{background:linear-gradient(145deg,var(--action-top),var(--action-bottom));color:var(--action-ink)!important;border:1px solid var(--action-edge);border-radius:16px;padding:18px;font-size:23px;font-weight:850;margin:0;box-shadow:0 5px 14px #0002}
+body.dd-tier-layout .dd-voucher-list{display:grid;gap:12px}
+body.dd-tier-layout .dd-voucher-ticket,body.dd-tier-layout .dd-pickup-card,body.dd-tier-layout .dd-push-setting{border:1px solid var(--border,#8885)!important;border-radius:16px!important;padding:16px!important;box-shadow:0 4px 12px #00000012!important;background:var(--pv-card,transparent)}
+body.dd-tier-layout .dd-voucher-ticket[data-status=available]{border-left:4px solid var(--action-edge)!important}
+body.dd-tier-layout .dd-ticket-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+body.dd-tier-layout .dd-ticket-top strong{font-size:19px;font-weight:850}
+body.dd-tier-layout .dd-ticket-status{font-size:11px!important;font-weight:800!important;text-transform:capitalize;background:var(--action-top);color:var(--action-ink)!important;padding:5px 10px;border-radius:20px;margin:0!important}
+body.dd-tier-layout .dd-voucher-ticket:not([data-status=available]) .dd-ticket-status{background:#e1e1e5;color:#383841!important}
+body.dd-tier-layout .dd-voucher-ticket code{font-size:12px;line-height:1.5;overflow-wrap:anywhere;padding:9px;border:1px dashed var(--border,#8885);border-radius:8px}
+body.dd-tier-layout .dd-pickup-card[data-unread=true]{border-color:var(--action-edge)!important;box-shadow:0 0 18px color-mix(in srgb,var(--action-edge) 35%,transparent)!important}
+body.dd-tier-layout .dd-pickup-code{background:linear-gradient(145deg,var(--action-top),var(--action-bottom));color:var(--action-ink)!important;border-radius:12px;padding:14px;font-size:16px;overflow-wrap:anywhere}
+body.dd-tier-layout .dd-pickup-actions{display:flex;gap:8px;flex-wrap:wrap}
+body.dd-tier-layout .dd-pickup-actions button{flex:1;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--action-edge);font-weight:750;font-size:13px;text-decoration:none;background:linear-gradient(145deg,var(--action-top),var(--action-bottom));color:var(--action-ink)!important}
+body.dd-tier-layout .dd-pickup-actions button:first-child:not(:last-child){background:transparent;color:inherit!important}
+body.dd-tier-layout .dd-points-activity{border-top:1px solid var(--border,#8885);padding-top:12px}
+body.dd-tier-layout .dd-points-activity summary{font-weight:800;cursor:pointer;padding:8px 0}
+body.dd-tier-layout .dd-push-setting button{width:100%}
+body.dd-tier-layout .dd-vip-dashboard>strong{color:inherit!important}
+body.dd-tier-layout .dd-vip-vouchers form p:empty{display:none}
 `;document.head.append(style);
 const hero=document.createElement('section');hero.className='dd-tier-hero';hero.dataset.tier='basic';hero.innerHTML='<div class="dd-tier-watermark" aria-hidden="true"></div><div class="dd-hero-brand">DONEDEAL · MEMBER</div><div data-profile-slot></div><div data-tier-label style="font-weight:750"></div><div data-points-label style="font-size:13px;margin-top:12px"></div><div class="dd-hero-balance"></div><div class="dd-hero-progress" hidden><div data-progress-label></div><progress max="1" value="0" aria-label="VIP tier progress"></progress></div>';
 profile.before(hero);hero.querySelector('[data-profile-slot]').append(profile);
