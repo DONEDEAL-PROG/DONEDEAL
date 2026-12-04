@@ -1,7 +1,8 @@
+import {vipEnabled,vipVouchersEnabled} from '../_vip-feature-gate.js';
 import {json,err,priceCart} from '../_shared.js';
 // Read-only validation. Does not reserve a voucher or authorize an order discount.
 export async function onRequestPost({request,env}){
- if(env.VIP_TEST_MODE!=='true'||env.VIP_VOUCHER_TEST_MODE!=='true'||new URL(request.url).hostname!=='feature-vip-rewards-review.donedeal-51i.pages.dev'||request.headers.get('Origin')!==new URL(request.url).origin)return err('Preview only',403);
+ if(!vipVouchersEnabled(request,env)||request.headers.get('Origin')!==new URL(request.url).origin)return err('Preview only',403);
  try{
  const tokens=(request.headers.get('Cookie')||'').split(';').map(s=>s.trim()).filter(s=>s.startsWith('__Host-dd_customer='));
  const token=tokens.length===1?tokens[0].slice('__Host-dd_customer='.length):'';
