@@ -1,3 +1,4 @@
+import {vipEnabled} from '../_vip-feature-gate.js';
 const enc=new TextEncoder();
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
 const random=()=>hex(crypto.getRandomValues(new Uint8Array(32)));
@@ -7,6 +8,7 @@ const reply=(data,status=200,headers={})=>Response.json(data,{status,headers:{'C
 async function limit(db,bucket,window,max){const r=await db.prepare('INSERT INTO dd_customer_auth_limits(bucket,window_start,attempts) VALUES(?,?,1) ON CONFLICT(bucket,window_start) DO UPDATE SET attempts=attempts+1 WHERE attempts<? RETURNING attempts').bind(bucket,window,max).first();return !!r}
 export async function onRequestPost({request,env}){
  if(request.headers.get('Origin')!==new URL(request.url).origin)return reply({error:'Forbidden'},403);
+ if(!vipEnabled(request,env))return reply({error:'VIP login coming soon'},503);
  if(env.VIP_AUTH_ENABLED!=='true'||!env.VIP_OTP_SECRET||env.VIP_OTP_SECRET.length<32||!env.RESEND_API_KEY||!env.VIP_EMAIL_FROM)return reply({error:'VIP login coming soon'},503);
  try{
  const body=await request.json(),email=String(body.email||'').trim().toLowerCase();
@@ -29,7 +31,7 @@ export async function onRequestPost({request,env}){
  const row=await db.prepare('UPDATE dd_customer_otp SET attempts=attempts+1, consumed_at=CASE WHEN code_mac=? THEN ? ELSE NULL END WHERE id=? AND email=? AND consumed_at IS NULL AND expires_at>? AND attempts<5 RETURNING consumed_at').bind(digest,now,body.challenge,email,now).first();
  if(!row||row.consumed_at!==now)return reply({error:'Invalid or expired code'},400);
  const customer=await db.prepare('INSERT INTO dd_customer_identities(id,email,verified_at) VALUES(?,?,CURRENT_TIMESTAMP) ON CONFLICT(email) DO UPDATE SET verified_at=CURRENT_TIMESTAMP RETURNING id').bind(crypto.randomUUID(),email).first();
- const freePreview=env.VIP_TEST_MODE==='true'&&new URL(request.url).hostname==='feature-vip-rewards-review.donedeal-51i.pages.dev';
+ const freePreview=vipEnabled(request,env);
  if(freePreview)await db.prepare("INSERT INTO dd_vip_members(id,identity_subject,tier_id,status) VALUES(?,?,'silver','active') ON CONFLICT(identity_subject) DO NOTHING").bind(crypto.randomUUID(),customer.id).run();
  const token=random();await db.prepare('INSERT INTO dd_customer_sessions(token_hash,customer_id,expires_at,created_at) VALUES(?,?,?,?)').bind(await hash(token),customer.id,now+604800,now).run();
  return reply({authenticated:true},200,{'Set-Cookie':'__Host-dd_customer='+token+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=604800'});
