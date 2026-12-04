@@ -37,6 +37,10 @@ export async function onRequestPost({request,env}){
    const token=cookies.length===1?cookies[0].slice('__Host-dd_customer='.length):'';
    if(/^[a-f0-9]{64}$/.test(token)){
     const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),b=>b.toString(16).padStart(2,'0')).join('');
+    if(request.headers.get('Origin')===new URL(request.url).origin){
+     vip.push(env.DB.prepare(`INSERT INTO dd_customer_order_links(order_id,customer_id)
+      SELECT ?,customer_id FROM dd_customer_sessions WHERE token_hash=? AND expires_at>CAST(strftime('%s','now') AS INTEGER)`).bind(id,hash));
+    }
     vip.push(env.DB.prepare(`INSERT INTO dd_vip_order_links(order_id,member_id,eligible_centavos,earn_bps)
      SELECT ?,m.id,?,t.earn_bps FROM dd_customer_sessions s JOIN dd_vip_members m ON m.identity_subject=s.customer_id JOIN dd_vip_tiers t ON t.id=m.tier_id
      WHERE s.token_hash=? AND s.expires_at>? AND m.status='active' AND (m.tier_id='elite' OR julianday(m.paid_until)>julianday('now'))`).bind(id,net,hash,Math.floor(Date.now()/1000)));
