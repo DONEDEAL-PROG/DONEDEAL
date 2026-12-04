@@ -37,6 +37,19 @@ body.dd-tier-layout .dd-legacy-vip-face{display:none!important}
 .dd-account-nav{gap:0;border-bottom:1px solid #8884}
 .dd-account-nav button{border:0;border-radius:0;font-size:12px;padding:12px 5px}
 .dd-account-nav button:focus,.dd-account-nav button:hover{box-shadow:inset 0 -2px #ed4082;background:transparent}
+
+body .dd-tier-hero{--card-ink:#25252c;--card-muted:#50515a;--halo:#e8e5ef; background:radial-gradient(ellipse at 18% 0%,#fff 0%,transparent 65%),linear-gradient(145deg,#fff,#f1eff3 75%,#faf9fc);border-color:#fff9;box-shadow:0 0 20px color-mix(in srgb,var(--halo) 15%,transparent),0 8px 24px #0002,inset 0 1px 2px #fff9}
+body .dd-tier-hero[data-tier=silver]{--card-ink:#18212e;--card-muted:#354252;--halo:#c4d1e4;background:radial-gradient(ellipse at 15% 0%,#f5f8ff,transparent 70%),linear-gradient(145deg,#c7d0dd,#9ba8ba 75%,#d0d9e5)}
+body .dd-tier-hero[data-tier=gold]{--card-ink:#35240c;--card-muted:#594019;--halo:#e8c77e;background:radial-gradient(ellipse at 15% 0%,#fff0c8,transparent 70%),linear-gradient(145deg,#e7cf99,#bc9856 75%,#e5ca90)}
+body .dd-tier-hero[data-tier=platinum]{--card-ink:#f5f9ff;--card-muted:#e0e8f3;--halo:#a6c7ed;background:radial-gradient(ellipse at 15% 0%,#536d8a,transparent 70%),linear-gradient(145deg,#405975,#26394e 75%,#465f7b)}
+body .dd-tier-hero[data-tier=elite]{--card-ink:#fff1f7;--card-muted:#e6c3d3;--halo:#d19ab5;background:radial-gradient(ellipse at 15% 0%,#513b49,transparent 70%),linear-gradient(145deg,#30242f,#101016 75%,#392733);border-color:#b7849b77}
+body .dd-tier-hero:before{z-index:0;background:linear-gradient(125deg,transparent 15%,#ffffff20 37%,#ffffff09 48%,transparent 65%);pointer-events:none}
+body .dd-tier-hero>*{position:relative}
+body .dd-tier-hero .dd-tier-watermark{position:absolute;color:var(--card-ink)!important}
+body .dd-tier-hero,body .dd-tier-hero #compactProfile,body .dd-tier-hero #compactProfile #compactName,body .dd-tier-hero #compactProfile #unlockPrivate,body .dd-tier-hero .dd-hero-brand,body .dd-tier-hero [data-tier-label],body .dd-tier-hero .dd-hero-balance{color:var(--card-ink)!important}
+body .dd-tier-hero #compactProfile #compactEmail,body .dd-tier-hero #compactProfile #compactNote,body .dd-tier-hero [data-points-label],body .dd-tier-hero [data-progress-label]{color:var(--card-muted)!important}
+body .dd-tier-hero #compactProfile #compactName{opacity:1!important;-webkit-text-fill-color:var(--card-ink)!important}
+body .dd-tier-hero #compactProfile #compactEmail,body .dd-tier-hero #compactProfile #compactNote{-webkit-text-fill-color:var(--card-muted)!important}
 `;document.head.append(style);
 const hero=document.createElement('section');hero.className='dd-tier-hero';hero.dataset.tier='basic';hero.innerHTML='<div class="dd-tier-watermark" aria-hidden="true"></div><div class="dd-hero-brand">DONEDEAL · MEMBER</div><div data-profile-slot></div><div data-tier-label style="font-weight:750"></div><div data-points-label style="font-size:13px;margin-top:12px"></div><div class="dd-hero-balance"></div><div class="dd-hero-progress" hidden><div data-progress-label></div><progress max="1" value="0" aria-label="VIP tier progress"></progress></div>';
 profile.before(hero);hero.querySelector('[data-profile-slot]').append(profile);
