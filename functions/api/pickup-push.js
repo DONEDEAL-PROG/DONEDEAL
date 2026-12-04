@@ -16,7 +16,8 @@ export async function onRequest({request,env}){
  const user=await env.DB.prepare('SELECT customer_id FROM dd_customer_sessions WHERE token_hash=? AND expires_at>?').bind(hash,Math.floor(Date.now()/1000)).first();
  if(!user)return reply({error:'Sign in required'},401);
  if(request.method==='GET')return reply({enabled:!!(env.VAPID_PUBLIC_KEY&&env.VAPID_PRIVATE_KEY&&env.VAPID_SUBJECT),public_key:env.VAPID_PUBLIC_KEY||null});
- const b=await request.json();if(!validEndpoint(b.endpoint)||!['subscribe','unsubscribe'].includes(b.action))return reply({error:'Invalid subscription'},400);
+ const b=await request.json();if(!validEndpoint(b.endpoint)||!['subscribe','unsubscribe','status'].includes(b.action))return reply({error:'Invalid subscription'},400);
+ if(b.action==='status'){const row=await env.DB.prepare('SELECT 1 AS active FROM dd_pickup_push_subscriptions WHERE endpoint=? AND customer_id=?').bind(b.endpoint,user.customer_id).first();return reply({active:!!row})}
  if(b.action==='unsubscribe'){await env.DB.prepare('DELETE FROM dd_pickup_push_subscriptions WHERE endpoint=? AND customer_id=?').bind(b.endpoint,user.customer_id).run();return reply({ok:true})}
  if(!env.VAPID_PUBLIC_KEY||!env.VAPID_PRIVATE_KEY||!env.VAPID_SUBJECT)return reply({error:'Push not configured'},503);
  await env.DB.prepare('INSERT INTO dd_pickup_push_subscriptions(endpoint,customer_id) VALUES(?,?) ON CONFLICT(endpoint) DO UPDATE SET customer_id=excluded.customer_id').bind(b.endpoint,user.customer_id).run();
