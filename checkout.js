@@ -28,7 +28,7 @@ function forgetDetails(){try{vaultStorage.removeItem(savedKey)}catch{$('saveStat
 let appliedVoucher=null,voucherPending=false,voucherVersion=0;
 const voucherInput=$('ddVoucherPreview'),voucherButton=voucherInput.nextElementSibling,voucherNote=voucherButton.nextElementSibling;
 const voucherPreview=location.hostname==='feature-vip-rewards-review.donedeal-51i.pages.dev';
-function clearVoucher(){voucherVersion++;appliedVoucher=null;voucherPending=false;if(voucherPreview){voucherButton.disabled=false;voucherNote.textContent='Apply your voucher again after changing the cart or code.'}if(quote)$('total').textContent=$('mobileTotal').textContent=money(quote.total);updateSubmit()}
+let walletSelect=null;function clearVoucher(){if(walletSelect)walletSelect.value='';voucherVersion++;appliedVoucher=null;voucherPending=false;if(voucherPreview){voucherButton.disabled=false;voucherNote.textContent='Apply your voucher again after changing the cart or code.'}if(quote)$('total').textContent=$('mobileTotal').textContent=money(quote.total);updateSubmit()}
 function updateSubmit(){ $('pay').disabled=!quote||submitting||completed||voucherPending; }
 if(voucherPreview){
  voucherInput.disabled=false;voucherInput.placeholder='Enter VIP voucher code';voucherButton.disabled=false;voucherButton.textContent='Apply voucher';
@@ -36,7 +36,7 @@ if(voucherPreview){
  voucherInput.addEventListener('input',clearVoucher);
  voucherButton.onclick=async()=>{
   if(!quote||submitting)return;
-  clearVoucher();const version=++voucherVersion,code=voucherInput.value.trim();voucherPending=true;voucherButton.disabled=true;updateSubmit();
+  clearVoucher();const version=++voucherVersion,code=voucherInput.value.trim();if(walletSelect)walletSelect.value=code;voucherPending=true;voucherButton.disabled=true;updateSubmit();
   try{const r=await fetch('/api/vip/voucher-quote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,items:items()})}),d=await r.json();
    if(version!==voucherVersion)return;
    if(!r.ok)throw Error(d.error||'Voucher unavailable');
@@ -46,6 +46,7 @@ if(voucherPreview){
   }catch(e){if(version===voucherVersion)voucherNote.textContent=e.message}
   finally{if(version===voucherVersion){voucherPending=false;voucherButton.disabled=false;updateSubmit()}}
  };
+ fetch('/api/vip/vouchers',{cache:'no-store'}).then(async r=>{if(!r.ok)return;const d=await r.json();const select=document.createElement('select');select.setAttribute('aria-label','Choose available rewards voucher');select.style.cssText='width:100%;min-height:44px;margin:8px 0';select.append(new Option('No rewards voucher',''));for(const v of d.vouchers||[]){if(v.status==='available'&&typeof v.code==='string'&&Number.isSafeInteger(v.value))select.append(new Option(money(v.value)+' off · expires '+v.expires_at.slice(0,10),v.code))}walletSelect=select;voucherInput.before(select);voucherInput.hidden=true;voucherButton.hidden=true;select.onchange=()=>{voucherInput.value=select.value;if(!select.value){clearVoucher();voucherNote.textContent='No voucher applied.';return}if(!quote||submitting){clearVoucher();voucherNote.textContent='Wait for prices to finish checking, then select a voucher.';return}voucherButton.onclick()};voucherNote.textContent=select.options.length>1?'Choose an available rewards voucher.':'No available rewards vouchers.'}).catch(()=>{});
 }
 function renderCart(){const list=$('cartList');list.replaceChildren();const keys=Object.keys(cart);$('cartCountLabel').textContent=`${keys.length} gadget${keys.length===1?'':'s'}`;$('selectAll').checked=keys.length>0&&keys.every(k=>selected.has(k));$('selectAll').indeterminate=keys.some(k=>selected.has(k))&&!keys.every(k=>selected.has(k));if(!keys.length){list.append(node('p','muted','Your cart is empty. Add a gadget to get started.'));return}
 for(const sku of keys){const [id,variant='']=sku.split('::'),p=catalog.get(sku),verified=quote?.items.find(i=>i.sku===sku);const name=p?.name||productCatalog[id]?.name||id;
