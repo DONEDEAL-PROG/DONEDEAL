@@ -1,3 +1,4 @@
+import {vipEnabled} from '../_vip-feature-gate.js';
 const cookieName='__Host-dd_customer';
 const enc=new TextEncoder();
 const reply=(data,status=200,headers={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store',...headers}});
@@ -13,7 +14,7 @@ export async function onRequestPost({request,env}){
  if(request.headers.get('Origin')!==new URL(request.url).origin)return reply({error:'Forbidden'},403);
  try{const v=token(request);if(v){
  const h=await hash(v);
- if(env.VIP_TEST_MODE==='true'&&new URL(request.url).hostname==='feature-vip-rewards-review.donedeal-51i.pages.dev'){
+ if(vipEnabled(request,env)){
  const b=await request.json();
  const endpoint=b?.push_endpoint;
  if(typeof endpoint==='string'&&endpoint.length<=2048){
