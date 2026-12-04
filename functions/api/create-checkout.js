@@ -20,7 +20,7 @@ export async function onRequestPost({request,env}){
    const token=tokens.length===1?tokens[0].slice('__Host-dd_customer='.length):'';
    if(!/^[a-f0-9]{64}$/.test(token))return err('Sign in to your VIP account',401);
    voucherHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),b=>b.toString(16).padStart(2,'0')).join('');
-   voucher=await env.DB.prepare(`SELECT v.id,v.member_id,v.value FROM dd_vouchers v JOIN dd_vip_members m ON m.id=v.member_id JOIN dd_customer_sessions s ON s.customer_id=m.identity_subject WHERE s.token_hash=? AND s.expires_at>? AND m.status='active' AND (m.tier_id='elite' OR julianday(m.paid_until)>julianday('now')) AND v.code=? COLLATE NOCASE AND v.kind='points' AND v.enabled=1 AND v.usage_limit=1 AND julianday(v.expires_at)>julianday('now') AND v.min_spend_centavos<=? AND v.value<=? AND NOT EXISTS(SELECT 1 FROM dd_voucher_usage u WHERE u.voucher_id=v.id AND u.status IN ('reserved','used'))`).bind(voucherHash,Math.floor(Date.now()/1000),b.voucher_code.trim(),quote.total,quote.total).first();
+   voucher=await env.DB.prepare(`SELECT v.id,v.member_id,v.value FROM dd_vouchers v JOIN dd_vip_members m ON m.id=v.member_id JOIN dd_customer_sessions s ON s.customer_id=m.identity_subject WHERE s.token_hash=? AND s.expires_at>? AND m.status='active' AND v.code=? COLLATE NOCASE AND v.kind='points' AND v.enabled=1 AND v.usage_limit=1 AND julianday(v.expires_at)>julianday('now') AND v.min_spend_centavos<=? AND v.value<=? AND NOT EXISTS(SELECT 1 FROM dd_voucher_usage u WHERE u.voucher_id=v.id AND u.status IN ('reserved','used'))`).bind(voucherHash,Math.floor(Date.now()/1000),b.voucher_code.trim(),quote.total,quote.total).first();
    if(!voucher||b.expected_discount!==voucher.value||b.expected_total!==quote.total-voucher.value)return err('Voucher or price changed; check voucher again',409);
    discount=voucher.value;
   }
@@ -43,7 +43,7 @@ export async function onRequestPost({request,env}){
     }
     vip.push(env.DB.prepare(`INSERT INTO dd_vip_order_links(order_id,member_id,eligible_centavos,earn_bps)
      SELECT ?,m.id,?,t.earn_bps FROM dd_customer_sessions s JOIN dd_vip_members m ON m.identity_subject=s.customer_id JOIN dd_vip_tiers t ON t.id=m.tier_id
-     WHERE s.token_hash=? AND s.expires_at>? AND m.status='active' AND (m.tier_id='elite' OR julianday(m.paid_until)>julianday('now'))`).bind(id,net,hash,Math.floor(Date.now()/1000)));
+     WHERE s.token_hash=? AND s.expires_at>? AND m.status='active'`).bind(id,net,hash,Math.floor(Date.now()/1000)));
    }
   }
   await env.DB.batch([
