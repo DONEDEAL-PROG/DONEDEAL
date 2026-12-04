@@ -29,6 +29,8 @@ export async function onRequestPost({request,env}){
  const row=await db.prepare('UPDATE dd_customer_otp SET attempts=attempts+1, consumed_at=CASE WHEN code_mac=? THEN ? ELSE NULL END WHERE id=? AND email=? AND consumed_at IS NULL AND expires_at>? AND attempts<5 RETURNING consumed_at').bind(digest,now,body.challenge,email,now).first();
  if(!row||row.consumed_at!==now)return reply({error:'Invalid or expired code'},400);
  const customer=await db.prepare('INSERT INTO dd_customer_identities(id,email,verified_at) VALUES(?,?,CURRENT_TIMESTAMP) ON CONFLICT(email) DO UPDATE SET verified_at=CURRENT_TIMESTAMP RETURNING id').bind(crypto.randomUUID(),email).first();
+ const freePreview=env.VIP_TEST_MODE==='true'&&new URL(request.url).hostname==='feature-vip-rewards-review.donedeal-51i.pages.dev';
+ if(freePreview)await db.prepare("INSERT INTO dd_vip_members(id,identity_subject,tier_id,status) VALUES(?,?,'silver','active') ON CONFLICT(identity_subject) DO NOTHING").bind(crypto.randomUUID(),customer.id).run();
  const token=random();await db.prepare('INSERT INTO dd_customer_sessions(token_hash,customer_id,expires_at,created_at) VALUES(?,?,?,?)').bind(await hash(token),customer.id,now+604800,now).run();
  return reply({authenticated:true},200,{'Set-Cookie':'__Host-dd_customer='+token+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=604800'});
  }catch{return reply({error:'Verification unavailable'},503)}
