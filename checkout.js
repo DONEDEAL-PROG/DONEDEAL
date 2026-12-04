@@ -29,7 +29,8 @@ let appliedVoucher=null,voucherPending=false,voucherVersion=0;
 const voucherInput=$('ddVoucherPreview'),voucherButton=voucherInput.nextElementSibling,voucherNote=voucherButton.nextElementSibling;
 const voucherPreview=['feature-vip-rewards-review.donedeal-51i.pages.dev','donedealgadgets.com','www.donedealgadgets.com'].includes(location.hostname);
 let walletSelect=null;function clearVoucher(){if(walletSelect)walletSelect.value='';voucherVersion++;appliedVoucher=null;voucherPending=false;if(voucherPreview){voucherButton.disabled=false;voucherNote.textContent='Apply your voucher again after changing the cart or code.'}if(quote)$('total').textContent=$('mobileTotal').textContent=money(quote.total);updateSubmit()}
-function updateSubmit(){ $('pay').disabled=!quote||submitting||completed||voucherPending; }
+const cashback=document.createElement('div');cashback.className='dd-cashback-preview';cashback.hidden=true;$('total').parentElement.after(cashback);
+function updateSubmit(){ $('pay').disabled=!quote||submitting||completed||voucherPending;cashback.dataset.cashbackCents=String(quote&&!voucherPending&&!completed?(appliedVoucher?.expected_total??quote.total):0);window.DDCashback?.paint(cashback); }
 if(voucherPreview){
  voucherInput.disabled=false;voucherInput.placeholder='Enter VIP voucher code';voucherButton.disabled=false;voucherButton.textContent='Apply voucher';
  voucherNote.textContent='Voucher is reserved only when your order is saved.';
