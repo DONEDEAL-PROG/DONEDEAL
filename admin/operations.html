@@ -296,7 +296,7 @@ function orderCard(o){
   pickup.append(el('p','Current stage: '+stage.toUpperCase(),'muted'));
   if(o.pickup_code)pickup.append(el('p','Pickup reference: '+o.pickup_code,'pickupCode'));
   const init=el('button',o.pickup_code?'Refresh pickup details':'Generate Pickup Code','secondary');
-  init.onclick=async()=>{init.disabled=true;try{await post('/api/admin/orders',{action:'pickup_init',id:o.id});await loadOrders()}catch(e){pickup.append(el('p',e.message,'orderNotice'));init.disabled=false}};
+  init.onclick=async()=>{init.disabled=true;try{await post('/api/admin/orders',{action:'pickup_init',id:o.id});await loadOrders(o.id)}catch(e){pickup.append(el('p',e.message,'orderNotice'));init.disabled=false}};
   if(!o.pickup_code&&stage!=='cancelled'&&stage!=='claimed')pickup.append(init);
   const next={pending:'confirmed',confirmed:'preparing',preparing:'ready',ready:'claimed'}[stage];
   if(next&&o.pickup_code){
@@ -314,14 +314,14 @@ function orderCard(o){
    advance.onclick=async()=>{
     if(next==='claimed'&&!confirm('Finalize pickup? This permanently closes the order.'))return;
     advance.disabled=true;note.textContent='Saving...';
-    try{await post('/api/admin/orders',{action:'pickup',id:o.id,pickup_status:next,claimant_name:claimant.value,released_by:released.value,pickup_code:code.value,release_confirmed:check.checked});await loadOrders()}
+    try{await post('/api/admin/orders',{action:'pickup',id:o.id,pickup_status:next,claimant_name:claimant.value,released_by:released.value,pickup_code:code.value,release_confirmed:check.checked});await loadOrders(o.id)}
     catch(e){note.textContent=e.message;advance.disabled=false}
    };
    pickup.append(advance,note);
   }
   if(stage!=='cancelled'&&stage!=='claimed'){
    const cancel=el('button','Cancel Pickup Order','secondary');
-   cancel.onclick=async()=>{if(!confirm('Cancel pickup order and restore reserved stock? This cannot be undone.'))return;cancel.disabled=true;try{await post('/api/admin/orders',{action:'pickup',id:o.id,pickup_status:'cancelled'});await loadOrders()}catch(e){pickup.append(el('p',e.message,'orderNotice'));cancel.disabled=false}};
+   cancel.onclick=async()=>{if(!confirm('Cancel pickup order and restore reserved stock? This cannot be undone.'))return;cancel.disabled=true;try{await post('/api/admin/orders',{action:'pickup',id:o.id,pickup_status:'cancelled'});await loadOrders(o.id)}catch(e){pickup.append(el('p',e.message,'orderNotice'));cancel.disabled=false}};
    pickup.append(cancel);
   }
   if(stage==='claimed')pickup.append(el('p','Claimed by: '+(o.claimant_name||'—')+' · Released by: '+(o.released_by||'—')+' · '+(o.claimed_at||''),'muted'));
@@ -342,7 +342,7 @@ function orderCard(o){
   }
   if(o.status==='delivered'&&st.value!=='delivered'){msg.textContent='Delivered orders are locked.';return}
   save.disabled=true;msg.textContent='Saving...';
-  try{await post('/api/admin/orders',{action:'status',id:o.id,status:st.value,payment_status:pay.value});await loadOrders()}
+  try{await post('/api/admin/orders',{action:'status',id:o.id,status:st.value,payment_status:pay.value});await loadOrders(o.id)}
   catch(e){msg.textContent=e.message;save.disabled=false}
  };
  controls.append(el('span','Order status'),st,el('span','Payment'),pay,save,msg);box.append(controls);
@@ -350,6 +350,12 @@ function orderCard(o){
 }
 
 function renderOrders(){
+ const previousList=$('orderList');
+ const previousRow=previousList.querySelector('.dd-order-detail-row:not([hidden])');
+ const openId=previousRow?.dataset.orderId;
+ const pickupOpen=!!previousRow?.querySelector('.dd-pickup-collapsible[open]');
+ const detailsOpen=!!previousRow?.querySelector('.orderDetails[open]');
+ const scrollLeft=previousList.querySelector('.dd-orders-scroll')?.scrollLeft||0;
  const term=$('orderSearch').value.toLowerCase(),status=$('orderFilter').value,fulfillment=$('fulfillmentFilter').value;
  const filtered=orders.filter(o=>(!status||o.status===status)&&(!fulfillment||o.fulfillment===fulfillment)&&[o.id,o.customer_json,o.items_json].join(' ').toLowerCase().includes(term));
  const table=document.createElement('table');
@@ -387,10 +393,20 @@ function renderOrders(){
    action.append(btn);tr.append(action);tbody.append(tr);
    const detailRow=document.createElement('tr');
    detailRow.className='dd-order-detail-row';
-   detailRow.hidden=true;
+   detailRow.dataset.orderId=o.id;
+   const restored=o.id===openId;
+   detailRow.hidden=!restored;
+   if(restored){btn.textContent='Close';btn.setAttribute('aria-expanded','true')}
    const detailCell=document.createElement('td');
    detailCell.colSpan=8;
-   detailCell.append(orderCard(o));
+   const card=orderCard(o);
+   if(restored){
+     const pickup=card.querySelector('.dd-pickup-collapsible');
+     const details=card.querySelector('.orderDetails');
+     if(pickup)pickup.open=pickupOpen;
+     if(details)details.open=detailsOpen;
+   }
+   detailCell.append(card);
    detailRow.append(detailCell);tbody.append(detailRow);
    btn.onclick=()=>{
      const open=detailRow.hidden;
@@ -409,7 +425,7 @@ function renderOrders(){
  if(filtered.length){
    const scroll=document.createElement('div');
    scroll.className='dd-orders-scroll';
-   scroll.append(table);list.append(scroll);
+   scroll.append(table);list.append(scroll);scroll.scrollLeft=scrollLeft;
  }
  if(!filtered.length)$('orderList').append(el('p','No matching orders.'));
  $('stats').replaceChildren();
@@ -445,7 +461,11 @@ function renderLowStock(){
  if(!low.length){target.append(el('p','No low-stock gadgets right now.','muted'));return}
  for(const p of low){const row=el('div',null,'dd-stock-row');const name=el('div');name.append(el('strong',p.name),el('small',p.variant));row.append(name,el('span',p.stock+' left','dd-stock-count'));target.append(row)}
 }
-async function loadOrders(){try{const d=await api('/api/admin/orders');orders=d.orders||[];$('ordersMsg').textContent='Showing latest '+orders.length+' orders. No card payment is active.';renderOrders()}catch(e){$('ordersMsg').textContent=e.message}}
+async function loadOrders(updatedId){try{const d=await api('/api/admin/orders');orders=d.orders||[];
+ if(typeof updatedId==='string'&&$('orderList').querySelector('.dd-order-detail-row:not([hidden])')?.dataset.orderId===updatedId){
+  const updated=orders.find(o=>o.id===updatedId);
+  if(updated&&$('orderFilter').value&&$('orderFilter').value!==updated.status)$('orderFilter').value='';
+ }$('ordersMsg').textContent='Showing latest '+orders.length+' orders. No card payment is active.';renderOrders()}catch(e){$('ordersMsg').textContent=e.message}}
 $('fulfillmentFilter').onchange=renderOrders;$('orderSearch').oninput=renderOrders;$('orderFilter').onchange=renderOrders;$('refreshOrders').onclick=loadOrders;
 $('saveManual').onclick=async()=>{
  const b=$('saveManual');b.disabled=true;
