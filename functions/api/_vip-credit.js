@@ -1,11 +1,14 @@
 import {vipEnabled} from './_vip-feature-gate.js';
 // Append to the same D1 batch as the order status updates.
 export function vipCredit(request,env,id){
- if(!vipEnabled(request,env))return [];
+ const enabled=vipEnabled(request,env);
+ const host=new URL(request.url).hostname;
+ if(!enabled&&!(env.VIP_TEST_MODE!=='true'&&env.VIP_PRODUCTION_HOST&&host===env.VIP_PRODUCTION_HOST&&!host.endsWith('.pages.dev')))return [];
  const db=env.DB;
- return [
- db.prepare(`INSERT INTO dd_points_ledger(id,member_id,kind,points,qualifying_delta,source_key,order_id)
- SELECT 'reverse:'||p.order_id,p.member_id,'reverse',-p.points,-p.qualifying_delta,'reverse:'||p.order_id,p.order_id FROM dd_points_ledger p JOIN store_order_meta x ON x.order_id=p.order_id WHERE p.order_id=? AND p.kind='earn' AND x.payment_status='refunded' ON CONFLICT(source_key) DO NOTHING`).bind(id),
+ const reversal=db.prepare(`INSERT INTO dd_points_ledger(id,member_id,kind,points,qualifying_delta,source_key,order_id)
+ SELECT 'reverse:'||p.order_id,p.member_id,'reverse',-p.points,-p.qualifying_delta,'reverse:'||p.order_id,p.order_id FROM dd_points_ledger p JOIN store_order_meta x ON x.order_id=p.order_id WHERE p.order_id=? AND p.kind='earn' AND x.payment_status='refunded' ON CONFLICT(source_key) DO NOTHING`).bind(id);
+ if(!enabled)return [reversal];
+ return [reversal,
  db.prepare(`INSERT INTO dd_points_ledger(id,member_id,kind,points,qualifying_delta,source_key,order_id,expires_at)
  SELECT 'earn:'||l.order_id,l.member_id,'earn',CAST(l.eligible_centavos*l.earn_bps/1000000 AS INTEGER),CAST(l.eligible_centavos*l.earn_bps/1000000 AS INTEGER),'earn:'||l.order_id,l.order_id,datetime('now','+24 months')
  FROM dd_vip_order_links l JOIN store_orders o ON o.id=l.order_id JOIN store_order_meta x ON x.order_id=o.id JOIN dd_vip_members m ON m.id=l.member_id
