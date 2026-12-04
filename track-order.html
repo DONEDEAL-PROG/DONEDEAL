@@ -45,6 +45,12 @@ $('trackForm').addEventListener('submit',async e=>{
    const p=document.createElement('p');p.className='info';
    p.textContent=o.status==='cancelled'?'This pickup order was cancelled.':o.pickup_status?('Pickup progress: '+(pickupLabels[o.pickup_status]||o.pickup_status)):('Pickup progress: '+(o.status==='delivered'?'Completed': 'Awaiting preparation'));
    box.append(p);
+   if(o.pickup_code){
+    line('Private pickup code',o.pickup_code);
+    const copy=document.createElement('button');copy.type='button';copy.textContent='Copy pickup code';copy.onclick=async()=>{try{await navigator.clipboard.writeText(o.pickup_code);copy.textContent='Copied'}catch{copy.textContent='Copy unavailable'}};box.append(copy);
+   }else if(o.pickup_status==='ready'&&location.hostname==='feature-vip-rewards-review.donedeal-51i.pages.dev'){
+    const link=document.createElement('a');link.href='/account';link.textContent='Sign in to your order account to view your private pickup code.';box.append(link);
+   }
   }
   const note=document.createElement('p');note.className='info';note.textContent=info[o.status]||'Contact the store for an update.';box.append(note);
   $('result').hidden=false;

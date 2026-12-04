@@ -1,5 +1,5 @@
 
-export async function onRequestGet({ params, env }) {
+export async function onRequestGet({ params, env, request }) {
   if (!env.IMAGES) {
     return new Response("Image storage unavailable", {
       status: 503
@@ -12,11 +12,12 @@ export async function onRequestGet({ params, env }) {
   // Only serve images from the products folder.
   if (
     typeof key !== "string" ||
-    !/^products\/[0-9a-f-]{36}\.(jpg|png|webp)$/.test(key)
+    !/^(?:products|vip-preview)\/[0-9a-f-]{36}\.(jpg|png|webp)$/.test(key)
   ) {
     return new Response("Not found", { status: 404 });
   }
 
+  if(key.startsWith('vip-preview/')&&(env.VIP_TEST_MODE!=='true'||new URL(request.url).hostname!=='feature-vip-rewards-review.donedeal-51i.pages.dev'))return new Response('Not found',{status:404});
   try {
     const object = await env.IMAGES.get(key);
 

@@ -1,3 +1,5 @@
+import {sendPickupPush} from '../_pickup-push-send.js';
+import {vipCredit} from '../_vip-credit.js';
 import {allowed,originOK,reply,validText} from './_auth.js';
 import {priceCart} from '../_shared.js';
 export async function onRequestGet({request,env}){
@@ -10,12 +12,19 @@ export async function onRequestGet({request,env}){
   return reply({orders:r.results||[]});
  }catch(e){return reply({error:'Run migration-v2.sql before using orders'},503)}
 }
-export async function onRequestPost({request,env}){
+export async function onRequestPost({request,env,waitUntil}){
  if(!await allowed(request,env))return reply({error:'Unauthorized'},401);
  if(!originOK(request))return reply({error:'Invalid origin'},403);
  if(!env.DB)return reply({error:'Database missing'},503);
  try{
   const b=await request.json();
+  if(b.action==='pickup_push_test'){
+   if(env.VIP_TEST_MODE!=='true'||new URL(request.url).hostname!=='feature-vip-rewards-review.donedeal-51i.pages.dev')return reply({error:'Unavailable'},404);
+   if(!validText(b.id,100))return reply({error:'Invalid order'},400);
+   const n=await env.DB.prepare('SELECT stage FROM dd_pickup_notifications WHERE order_id=? ORDER BY id DESC LIMIT 1').bind(b.id).first();
+   if(!n)return reply({error:'No notification found'},404);
+   try{return reply({ok:true,delivery:await sendPickupPush(request,env,b.id,n.stage)||[]})}catch{return reply({error:'Push configuration or signing failed'},503)}
+  }
   if(b.action==='pickup_init'){
    if(!validText(b.id,100))return reply({error:'Invalid order'},400);
    const row=await env.DB.prepare(`SELECT o.status,m.fulfillment FROM store_orders o JOIN store_order_meta m ON m.order_id=o.id WHERE o.id=?`).bind(b.id).first();
@@ -51,8 +60,10 @@ export async function onRequestPost({request,env}){
     verified_at=CASE WHEN ?='claimed' THEN CURRENT_TIMESTAMP ELSE verified_at END,
     claimed_at=CASE WHEN ?='claimed' THEN CURRENT_TIMESTAMP ELSE claimed_at END,updated_at=CURRENT_TIMESTAMP WHERE order_id=?`)
     .bind(b.pickup_status,b.pickup_status,claimant,b.pickup_status,releasedBy,b.pickup_status,b.pickup_status,b.id),
-    env.DB.prepare('UPDATE store_orders SET status=? WHERE id=?').bind(nextOrderStatus,b.id)
+    env.DB.prepare('UPDATE store_orders SET status=? WHERE id=?').bind(nextOrderStatus,b.id),
+    ...vipCredit(request,env,b.id)
    ]);
+   waitUntil(sendPickupPush(request,env,b.id,b.pickup_status).catch(()=>console.warn('Pickup push delivery failed')));
    return reply({ok:true});
   }
   if(b.action==='status'){
@@ -66,7 +77,8 @@ export async function onRequestPost({request,env}){
    if(existing.status==='cancelled'&&b.status!=='cancelled')return reply({error:'Cancelled orders cannot be reopened; create a new order instead.'},409);
    await env.DB.batch([
     env.DB.prepare('UPDATE store_orders SET status=?,paid_at=CASE WHEN ? = ? THEN COALESCE(paid_at,CURRENT_TIMESTAMP) ELSE paid_at END WHERE id=?').bind(b.status,b.payment_status,'paid',b.id),
-    env.DB.prepare(`UPDATE store_order_meta SET payment_status=?,updated_at=CURRENT_TIMESTAMP WHERE order_id=?`).bind(b.payment_status,b.id)
+    env.DB.prepare(`UPDATE store_order_meta SET payment_status=?,updated_at=CURRENT_TIMESTAMP WHERE order_id=?`).bind(b.payment_status,b.id),
+    ...vipCredit(request,env,b.id)
    ]);
    return reply({ok:true});
   }
