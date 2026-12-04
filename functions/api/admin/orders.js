@@ -1,3 +1,4 @@
+import {sendPickupPush} from '../_pickup-push-send.js';
 import {vipCredit} from '../_vip-credit.js';
 import {allowed,originOK,reply,validText} from './_auth.js';
 import {priceCart} from '../_shared.js';
@@ -11,7 +12,7 @@ export async function onRequestGet({request,env}){
   return reply({orders:r.results||[]});
  }catch(e){return reply({error:'Run migration-v2.sql before using orders'},503)}
 }
-export async function onRequestPost({request,env}){
+export async function onRequestPost({request,env,waitUntil}){
  if(!await allowed(request,env))return reply({error:'Unauthorized'},401);
  if(!originOK(request))return reply({error:'Invalid origin'},403);
  if(!env.DB)return reply({error:'Database missing'},503);
@@ -55,6 +56,7 @@ export async function onRequestPost({request,env}){
     env.DB.prepare('UPDATE store_orders SET status=? WHERE id=?').bind(nextOrderStatus,b.id),
     ...vipCredit(request,env,b.id)
    ]);
+   waitUntil(sendPickupPush(request,env,b.id,b.pickup_status).catch(()=>console.warn('Pickup push delivery failed')));
    return reply({ok:true});
   }
   if(b.action==='status'){
