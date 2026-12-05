@@ -156,12 +156,12 @@ html.dd-premium-mobile .dd-auction-page #auction-root {
 
 #auction-root .dd-auction-media img {
   display: block;
-  width: 100%;
+  box-sizing: border-box;
+  width: min(100%, 26rem);
   height: auto;
-  max-height: 26rem;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 1;
   object-fit: contain;
-  margin-bottom: .625rem;
+  margin: 0 auto .625rem;
   border: 1px solid #553647;
   border-radius: .85rem;
   background: radial-gradient(ellipse at 50% 30%, #382231, #130f16 75%);
@@ -594,7 +594,7 @@ html.dd-premium-mobile .dd-auction-page #auction-root {
 
   #auction-root .dd-bid-summary { padding: .65rem .75rem; }
   #auction-root .dd-bid-amount { font-size: clamp(1.8rem, 8vw, 2.35rem); }
-  #auction-root .dd-auction-media img { height: clamp(6.5rem, 14vh, 8rem); aspect-ratio: auto; margin-bottom: .35rem; }
+  #auction-root .dd-auction-media img { width: min(100%, 14rem); margin-bottom: .35rem; }
   #auction-root .dd-auction-media p { font-size: .82rem; }
   #auction-root .dd-auction-clock { grid-area: stats; }
   #auction-root .dd-auction-clock > div { padding-block: .42rem; gap: .08rem; }

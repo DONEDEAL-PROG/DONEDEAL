@@ -146,19 +146,24 @@
     form.dataset.minimum = minimum;
     const note = form.closest('.dd-auction-listing').querySelector('.dd-bid-minimum');
     note.textContent = minimum > 1000000000 ? 'Bidding limit reached' : money(minimum);
-    for (const input of form.querySelectorAll('input')) input.min = String(minimum / 100);
   }
 
-  function amountField(form, label, value, required) {
+  function amountField(form, label, value = null) {
     const wrapper = add(form, 'label', label);
     const input = add(wrapper, 'input');
-    input.type = 'number';
-    input.step = '0.01';
-    input.min = String(value / 100);
-    input.max = '10000000';
-    input.required = required;
-    if (required) input.value = String(value / 100);
+    input.type = 'text';
+    input.inputMode = 'decimal';
+    input.maxLength = 14;
+    input.required = value !== null;
+    if (value !== null) input.value = String(value / 100);
     return input;
+  }
+
+  function parseAmount(value) {
+    const text = value.trim();
+    if (!/^(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?|\.\d{1,2})$/.test(text)) return NaN;
+    const cents = Math.round(Number(text.replaceAll(',', '')) * 100);
+    return cents <= 1000000000 ? cents : NaN;
   }
 
   function paintBidSummary(auction, summary) {
@@ -238,31 +243,43 @@
     const controls = add(bidding, 'div');
     controls.className = 'dd-auction-controls';
     const form = add(controls, 'form');
-    const bid = amountField(form, 'Bid amount (PHP)', minimum, true);
-    bid.inputMode = 'decimal';
+    const bid = amountField(form, 'Bid amount (PHP)', minimum);
     bid.setAttribute('aria-describedby', minimumGroup.id);
     const autoBid = add(form, 'details');
     autoBid.className = 'dd-auto-bid';
     autoBid.open = !compact.matches;
     add(autoBid, 'summary', 'Auto Bid · Private maximum');
-    const maximum = amountField(autoBid, 'Auto Bid maximum (PHP, private)', minimum, false);
-    maximum.inputMode = 'decimal';
-    form.addEventListener('invalid', event => {
-      if (event.target === maximum) autoBid.open = true;
-    }, true);
+    const maximum = amountField(autoBid, 'Auto Bid maximum (PHP, private)');
     updateMinimum(form, minimum);
+    const warning = add(form, 'p');
+    warning.className = 'dd-bid-error';
+    warning.setAttribute('role', 'alert');
+    warning.hidden = true;
+    function warn(message, input) {
+      warning.textContent = message;
+      warning.hidden = false;
+      input?.focus();
+    }
+    form.oninput = () => { warning.hidden = true; };
     add(form, 'button', 'Place bid').className = 'dd-place-bid';
     form.onsubmit = event => {
       event.preventDefault();
-      const amount = Math.round(Number(bid.value) * 100);
-      const limit = maximum.value ? Math.round(Number(maximum.value) * 100) : amount;
+      warning.hidden = true;
+      const amount = parseAmount(bid.value);
+      const limit = maximum.value.trim() ? parseAmount(maximum.value) : amount;
+      if (!Number.isSafeInteger(amount) || !Number.isSafeInteger(limit)) {
+        const invalidField = Number.isSafeInteger(amount) ? maximum : bid;
+        if (invalidField === maximum) autoBid.open = true;
+        warn('Enter a peso amount up to ' + money(1000000000) + ' with no more than two decimal places.', invalidField);
+        return;
+      }
       const bidRequest = {
         action: 'bid', auction_id: auction.id, amount_centavos: amount,
         maximum_centavos: limit, confirmed: true
       };
       const error = validateBid(bidRequest);
       if (error) {
-        notice.textContent = error;
+        warn(error, bid);
         return;
       }
       openBidDialog(bidRequest, auction.title, bid);
