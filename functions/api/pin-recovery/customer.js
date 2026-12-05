@@ -23,7 +23,7 @@ export async function onRequestPost({request,env}){
    const customer=session.authenticated===true?session.customer:null;
    const saved=existing?await openProfile(existing.encrypted_data,env,b.profile_id):null;
    if(saved?.owner&&!ownsProfile(saved,customer))return json({error:'This backup belongs to another account.'},403);
-   const owner=customer&&(!saved||ownsProfile(saved,customer))?customer.id:null;
+   const owner=saved?.owner||(b.member_scope===true&&customer&&(!saved||ownsProfile(saved,customer))?customer.id:null);
    const encrypted=await seal(b.records,env,b.profile_id,owner);
    const result=await env.DB.prepare('INSERT INTO dd_pin_profiles(id,device_hash,encrypted_data,created_at,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET encrypted_data=excluded.encrypted_data,updated_at=excluded.updated_at WHERE device_hash=excluded.device_hash').bind(b.profile_id,digest,encrypted,now(),now()).run();if(!result.meta?.changes)return json({error:'Backup could not be authorized'},403);
    return json({ok:true});
@@ -32,10 +32,15 @@ export async function onRequestPost({request,env}){
   const memberAction=['claim_legacy','checkout_details','email_request','email_verify'].includes(b.action);
   const saved=await openProfile(p.encrypted_data,env,p.id);
   if(memberAction||saved.owner){
+   const emailAction=b.action==='email_request'||b.action==='email_verify';
    const sessionResponse=await getCustomerSession({request,env});
    if(!sessionResponse.ok)return json({error:'Unable to verify your account.'},503);
    const session=await sessionResponse.json();
    const customer=session.authenticated===true?session.customer:null;
+   if(!customer&&emailAction&&!saved.owner){
+    if(!await rate(request,env,b.action,60,3600))return json({error:'Try again later.'},429);
+    return emailReset(request,env,b,null,null,p.id,saved.records);
+   }
    if(!customer)return json({error:'Sign in to use your saved details.'},401);
    if(!ownsProfile(saved,customer))return json({error:'These saved details could not be verified for your account.'},403);
    if(memberAction){

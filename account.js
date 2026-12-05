@@ -71,9 +71,11 @@ function compact(){
  $('ddPremiumUnlock').hidden=!customer;
  $('ddPremiumUnlock').textContent=vault.isUnlocked()?'View private details':vault.has()?'Unlock private details':'Set up privacy PIN';
  $('importPrivate').hidden=!customer||!vault.mayImport();
+ $('ddGuestPrivate').hidden=!vault.hasGuestScope();
+ $('ddChangeVipEmail').hidden=!customer;
 }
 async function openPrivate(options={}){
- if(!customer||opening)return;
+ if((!customer&&!(options.guest&&vault.hasGuestScope()))||opening)return;
  const current=customer.id;
  opening=true;
  try{
@@ -86,22 +88,24 @@ async function openPrivate(options={}){
  finally{opening=false}
 }
 $('unlockPrivate').onclick=()=>openPrivate();
+$('ddGuestDetails').onclick=()=>openPrivate({guest:true});
 $('ddPremiumUnlock').onclick=()=>openPrivate();
 $('importPrivate').onclick=()=>openPrivate({importing:true});
-$('closePrivate').onclick=()=>{privateDialog.close();compact();$('unlockPrivate').focus()};
+$('closePrivate').onclick=()=>{privateDialog.close();compact();$(customer?'unlockPrivate':'ddGuestDetails').focus()};
 $('lockPrivate').onclick=()=>vault.lock();
 
 function paintCustomer(next){
  const previous=customer?.id;
  customer=next;
  document.body.dataset.privateAccount=customer?'member':'guest';
- if(previous&&previous!==customer?.id){
+ if(previous!==customer?.id&&started){
   if(privateDialog.open)privateDialog.close();
   for(const id of ['contactForm','addressForm']){$(id).reset();$(id).hidden=true}
   for(const id of ['customerName','customerEmail','customerPhone','savedAddress','history'])$(id).replaceChildren();
   document.querySelectorAll('.dd-cancel-dialog').forEach(dialog=>dialog.remove());
   $('forget').hidden=true;
   status.textContent='';
+  started=false;
  }
  compact();
  lockedHistory();

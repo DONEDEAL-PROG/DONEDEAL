@@ -971,4 +971,14 @@ document.addEventListener(
  $('start').scrollIntoView({behavior:'smooth',block:'start'});
 })();
 
+(function prefillVipEmailChange(){
+ if(new URLSearchParams(location.search).get('intent')!=='vip-email-change')return;
+ startNewConversation('ticket');
+ form.querySelector('[value="General Inquiry"]').checked=true;
+ syncTopic();
+ $('initial').value='I would like help changing the email address I use to sign in to my DONEDEAL VIP membership.';
+ showStep(1,false);
+ note('Customer Support will verify your identity before an admin changes your VIP login email.');
+})();
+
 })();
