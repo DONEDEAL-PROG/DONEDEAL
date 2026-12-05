@@ -1,5 +1,6 @@
 (() => {
  const form=document.getElementById('vip-email-change');
+ if(!form)return;
  const confirm=document.getElementById('vip-email-confirm');
  const fields=form.elements;
  const submit=form.querySelector('[type=submit]');
@@ -18,7 +19,7 @@
   submit.disabled=reset.disabled=true;
   status.textContent='';
   try{
-   const response=await fetch('/api/admin/vip-email',{
+   const response=await fetch(form.dataset.endpoint || '/api/admin/vip-email',{
     method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({action:challenge?'apply':'request',current_email:fields.current.value,
       new_email:fields.next.value,identity_checked:fields.verified.checked,challenge,code:fields.code.value})

@@ -19,7 +19,7 @@ function addressValid(a){return a&&addressKeys.every(k=>typeof a[k]==='string'&&
 function summary(target,values,badge=false){target.replaceChildren();if(badge)target.append(node('span','badge','Default'));for(const text of values)target.append(node('p',null,text))}
 function showContact(){summary($('contactSummary'),contactKeys.map(k=>$(k).value));$('contactSummary').hidden=false;$('contactFields').hidden=true;$('editContact').hidden=false}
 function showAddress(){summary($('addressSummary'),[$('name').value,$('address').value,`${$('city').value}, ${$('province').value} ${$('postal').value}`,$('phone').value],true);$('addressSummary').hidden=false;$('addressFields').hidden=true;$('editAddress').hidden=false;$('differentAddress').hidden=false}
-function editContact(){ $('contactFields').hidden=false;$('contactSummary').hidden=true;$('editContact').hidden=true;$('name').focus() }
+function editContact(){ $('checkoutSavedStatus').hidden=true; if($('useDefaultDetails'))$('useDefaultDetails').hidden=false; $('contactFields').hidden=false;$('contactSummary').hidden=true;$('editContact').hidden=true;$('name').focus() }
 function editAddress(clear=false){$('addressFields').hidden=false;$('addressSummary').hidden=true;$('editAddress').hidden=true;$('differentAddress').hidden=true;if(clear)addressKeys.forEach(k=>$(k).value='');$('address').focus()}
 function updateFulfillment(){const delivery=fulfillment()==='delivery';$('deliverySection').hidden=!delivery;$('pickupNote').hidden=delivery;addressKeys.forEach(k=>{$(k).required=delivery;$(k).disabled=!delivery});$('feeLabel').textContent=delivery?'Delivery fee':'Pickup';$('feeValue').textContent=delivery?'To be confirmed':'To be arranged';$('shippingNote').textContent=delivery?'Shipping is not included. Our team will confirm the delivery fee before dispatch.':'Pickup time and location will be confirmed by our team.';$('paymentMethod').options[0].textContent=delivery?'Cash on delivery':'Pay at pickup'}
 function restoreDetails(raw=vaultStorage.getItem(savedKey),unlocked=true){try{const value=JSON.parse(raw||'null');if(!validSaved(value))return false;saved=value;contactKeys.forEach(k=>$(k).value=value.contact[k]);if(addressValid(value.address)){addressKeys.forEach(k=>$(k).value=value.address[k]);showAddress()}if(['pickup','delivery'].includes(value.fulfillment))document.querySelector(`input[name="fulfillment"][value="${value.fulfillment}"]`).checked=true;$('paymentMethod').value='cod';$('remember').checked=unlocked;$('forget').hidden=!unlocked;showContact();$('welcome').textContent='Your details are ready. Review your order below.';return true}catch{return false}}
@@ -29,8 +29,20 @@ let appliedVoucher=null,voucherPending=false,voucherVersion=0;
 const voucherInput=$('ddVoucherPreview'),voucherButton=voucherInput.nextElementSibling,voucherNote=voucherButton.nextElementSibling;
 const voucherPreview=['feature-vip-rewards-review.donedeal-51i.pages.dev','donedealgadgets.com','www.donedealgadgets.com'].includes(location.hostname);
 let walletSelect=null;function clearVoucher(){if(walletSelect)walletSelect.value='';voucherVersion++;appliedVoucher=null;voucherPending=false;if(voucherPreview){voucherButton.disabled=false;voucherNote.textContent='Apply your voucher again after changing the cart or code.'}if(quote)$('total').textContent=$('mobileTotal').textContent=money(quote.total);updateSubmit()}
-const cashback=document.createElement('div');cashback.className='dd-cashback-preview';cashback.hidden=true;$('total').parentElement.after(cashback);
-function updateSubmit(){ $('pay').disabled=!quote||submitting||completed||voucherPending;cashback.dataset.cashbackCents=String(quote&&!voucherPending&&!completed?(appliedVoucher?.expected_total??quote.total):0);window.DDCashback?.paint(cashback); }
+const cashback=document.createElement('div');cashback.className='dd-cashback-preview checkout-rewards';cashback.hidden=true;$('total').parentElement.after(cashback);
+function paintProgress(){
+ const validContact=contactKeys.every(key=>$(key).checkValidity());
+ const validDelivery=fulfillment()!=='delivery'||addressKeys.every(key=>$(key).checkValidity());
+ const current=validContact?(validDelivery?2:1):0;
+ document.querySelectorAll('.checkout-progress a').forEach((link,index)=>{
+  if(index===current)link.setAttribute('aria-current','step');
+  else link.removeAttribute('aria-current');
+  link.classList.toggle('complete',index<current);
+  link.firstElementChild.textContent=index<current?'✓':String(index+1);
+ });
+}
+$('checkoutForm').addEventListener('input',paintProgress);
+function updateSubmit(){ paintProgress();$('pay').disabled=!quote||submitting||completed||voucherPending;cashback.dataset.cashbackCents=String(quote&&!voucherPending&&!completed?(appliedVoucher?.expected_total??quote.total):0);window.DDCashback?.paint(cashback); }
 if(voucherPreview){
  voucherInput.disabled=false;voucherInput.placeholder='Enter VIP voucher code';voucherButton.disabled=false;voucherButton.textContent='Apply voucher';
  voucherNote.textContent='Voucher is reserved only when your order is saved.';
@@ -79,8 +91,8 @@ $('theme').onclick=()=>{const theme=document.documentElement.dataset.theme==='li
 // Saved details are only decrypted after an explicit customer choice.
 if(window.DDPrivateVault.has()||window.DDPrivateVault.mayImport()){
  const useSaved=document.createElement('button');useSaved.type='button';useSaved.className='secondary-action';useSaved.id='useDefaultDetails';useSaved.textContent='Use my default information';
- const hint=document.createElement('p');hint.className='muted';hint.textContent='Enter details below, or unlock your saved contact and delivery information.';
- $('checkoutForm').prepend(useSaved,hint);
+ $('checkoutSavedDetails').hidden=false;
+ $('checkoutSavedDetails').append(useSaved);
  useSaved.onclick=async()=>{
   useSaved.disabled=true;
   try{
@@ -89,14 +101,14 @@ if(window.DDPrivateVault.has()||window.DDPrivateVault.mayImport()){
     const details=await vault.checkoutDetails();
     if(restoreDetails(details,false)){
      updateFulfillment();refresh();
-     useSaved.textContent='Default information applied';
+     useSaved.hidden=true;$('checkoutSavedStatus').hidden=false;
      return;
     }
     $('status').textContent='No saved information is available for this account.';
     return;
    }
    if(!await vault.prompt())return;
-   if(restoreDetails()){updateFulfillment();refresh();useSaved.textContent='Default information applied'}
+   if(restoreDetails()){updateFulfillment();refresh();useSaved.hidden=true;$('checkoutSavedStatus').hidden=false}
    else $('status').textContent='No default information saved.';
   }catch(error){$('status').textContent=error.message}
   finally{useSaved.disabled=false}
@@ -150,7 +162,6 @@ function renderConfirmation(result,customer){
  await vault.init();
  await startPrivateCheckout(vault.storage);
  if(!vault.isUnlocked()){
-  const note=document.createElement('p');note.className='muted';note.textContent='Select Save my details to protect saved contact details and order history with a 6-digit PIN.';
-  document.getElementById('remember').closest('label').after(note);
+  document.getElementById('remember').closest('label').querySelector('small').append(' Saving changes requires your PIN.');
  }
 })();

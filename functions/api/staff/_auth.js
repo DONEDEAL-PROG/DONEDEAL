@@ -9,7 +9,8 @@ export const permissions = [
   'orders_edit',
   'refund_request',
   'ticket_assign',
-  'pin_recovery'
+  'pin_recovery',
+  'vip_email_change'
 ];
 
 export const result = (data, status = 200, headers = {}) =>
