@@ -16,6 +16,7 @@
   const dialogError = get('bid-dialog-error');
   const receipt = get('bid-receipt');
   const broadcast = get('live-bid');
+  const compact = matchMedia('(max-width: 47.999rem)');
   let broadcastTimer;
   let queuedBroadcast;
   let pendingBid;
@@ -40,11 +41,16 @@
   const content = add(root, 'section');
   content.className = 'dd-auction-content';
   root.append(dialog, receipt, broadcast);
+  compact.addEventListener('change', () => {
+    for (const details of content.querySelectorAll('.dd-auto-bid')) details.open = !compact.matches;
+  });
+
   for (const name of ['Live', 'My Bids', 'Watchlist', 'Won Auctions', 'History', 'Notifications']) {
     const button = add(tabs, 'button', name);
     button.onclick = () => {
       tab = name;
       render();
+      if (compact.matches) button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     };
   }
 
@@ -75,7 +81,7 @@
       data = await response.json();
       queueBidBroadcast(previous, data.auctions);
       clockOffset = data.server_time - Date.now() / 1000;
-      const editing = content.contains(document.activeElement) && document.activeElement.matches('input');
+      const editing = content.contains(document.activeElement) && document.activeElement.matches('input, .dd-auto-bid summary');
       if (!dialog.open && !editing) {
         render();
       } else {
@@ -138,7 +144,7 @@
   function updateMinimum(form, minimum) {
     if (form.dataset.minimum === String(minimum)) return;
     form.dataset.minimum = minimum;
-    const note = form.closest('.dd-auction-controls').querySelector('.dd-bid-minimum');
+    const note = form.closest('.dd-auction-listing').querySelector('.dd-bid-minimum');
     note.textContent = minimum > 1000000000 ? 'Bidding limit reached' : money(minimum);
     for (const input of form.querySelectorAll('input')) input.min = String(minimum / 100);
   }
@@ -204,17 +210,14 @@
       image.src = auction.image_url;
     }
     add(media, 'p', auction.description);
-    const controls = add(bidding, 'div');
-    controls.className = 'dd-auction-controls';
-    if (auction.status === 'closed') {
-      add(controls, 'p', 'Closed ' + date(auction.ends_at));
+    if (auction.status === 'closed' || auction.starts_at > data.server_time) {
+      const controls = add(bidding, 'div');
+      controls.className = 'dd-auction-controls';
+      add(controls, 'p', auction.status === 'closed' ? 'Closed ' + date(auction.ends_at) : 'Opens ' + date(auction.starts_at));
       return;
     }
-    if (auction.starts_at > data.server_time) {
-      add(controls, 'p', 'Opens ' + date(auction.starts_at));
-      return;
-    }
-    const clock = add(controls, 'div');
+    card.classList.add('dd-auction-open');
+    const clock = add(bidding, 'div');
     clock.className = 'dd-auction-clock';
     const countdown = add(clock, 'div');
     add(countdown, 'span', 'Time remaining');
@@ -232,10 +235,21 @@
       minimumNote.textContent = 'Bidding limit reached';
       return;
     }
+    const controls = add(bidding, 'div');
+    controls.className = 'dd-auction-controls';
     const form = add(controls, 'form');
     const bid = amountField(form, 'Bid amount (PHP)', minimum, true);
+    bid.inputMode = 'decimal';
     bid.setAttribute('aria-describedby', minimumGroup.id);
-    const maximum = amountField(form, 'Auto Bid maximum (PHP, private)', minimum, false);
+    const autoBid = add(form, 'details');
+    autoBid.className = 'dd-auto-bid';
+    autoBid.open = !compact.matches;
+    add(autoBid, 'summary', 'Auto Bid · Private maximum');
+    const maximum = amountField(autoBid, 'Auto Bid maximum (PHP, private)', minimum, false);
+    maximum.inputMode = 'decimal';
+    form.addEventListener('invalid', event => {
+      if (event.target === maximum) autoBid.open = true;
+    }, true);
     updateMinimum(form, minimum);
     add(form, 'button', 'Place bid').className = 'dd-place-bid';
     form.onsubmit = event => {
@@ -294,6 +308,7 @@
   function positionBroadcast() {
     if (broadcast.hidden) return;
     broadcast.classList.remove('dd-live-bid-top');
+    if (compact.matches) return;
     const style = getComputedStyle(broadcast);
     const bottom = innerHeight - Number.parseFloat(style.bottom);
     const right = innerWidth - Number.parseFloat(style.insetInlineEnd);
