@@ -30,8 +30,11 @@ html.dd-premium-mobile .dd-auction-page #auction-root {
 #auction-root h2,
 #auction-root p { margin: 0; }
 
-#auction-root h1,
-#auction-root h2 { color: var(--elite-ink); }
+/* The auction room has a dark surface in both storefront themes. */
+#auction-root :is(h1,h2) {
+  color: var(--elite-ink) !important;
+  -webkit-text-fill-color: currentColor;
+}
 
 #auction-root h1 {
   padding: 0 0 1.25rem;
@@ -619,3 +622,99 @@ html.dd-premium-mobile .dd-auction-page #auction-root {
   #auction-root .dd-live-bid-leader span { font-weight: 650; }
   #auction-root .dd-live-bid strong { padding-inline: .55rem; }
 }
+
+#auction-root #auction-welcome[hidden] { display: none; }
+
+/* Blur only the auction room so the storefront header and navigation stay clear. */
+#auction-root .dd-auction-room-muted {
+  filter: blur(7px) brightness(.58);
+  pointer-events: none;
+  user-select: none;
+}
+#auction-root #auction-welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 10002;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  pointer-events: none;
+}
+#auction-root .dd-auction-welcome-panel {
+  position: relative;
+  width: min(100%, 28rem);
+  max-height: 100%;
+  overflow: auto;
+  padding: clamp(1.6rem, 6vw, 2.8rem) clamp(1.15rem, 5vw, 2rem);
+  border: 1px solid var(--elite-gold);
+  border-radius: 1.1rem;
+  background: radial-gradient(ellipse at top, #42212d, transparent 68%), #1b1019;
+  box-shadow: 0 1.2rem 3rem #080409ad;
+  text-align: center;
+  pointer-events: auto;
+}
+#auction-root .dd-auction-welcome-panel h2 { color: var(--elite-gold) !important; }
+#auction-root .dd-auction-welcome-panel p {
+  margin-top: .65rem;
+  color: var(--elite-ink) !important;
+  -webkit-text-fill-color: currentColor;
+}
+#auction-root .dd-auction-welcome-mark,
+#auction-root .dd-auction-empty-mark {
+  display: block;
+  margin: 0 auto .7rem;
+  color: var(--elite-gold);
+  font: 400 2.4rem/1 var(--elite-serif);
+}
+#auction-root #auction-welcome-close {
+  position: absolute;
+  top: .35rem;
+  right: .35rem;
+  min-width: 2.75rem;
+  padding: 0;
+  background: transparent;
+  border-color: transparent;
+  color: var(--elite-ink) !important;
+  -webkit-text-fill-color: currentColor;
+  font-size: 1.5rem;
+}
+#auction-root #auction-welcome-start {
+  width: 100%;
+  margin-top: 1.4rem;
+  border-color: var(--elite-gold);
+  background: linear-gradient(145deg,#ffe7b9,#d8ab67);
+  color: #241409 !important;
+  -webkit-text-fill-color: currentColor;
+  font-weight: 750;
+}
+#auction-root .dd-auction-empty {
+  display: grid;
+  justify-items: center;
+  gap: .55rem;
+  min-height: 12rem;
+  padding: clamp(1.35rem, 5vw, 2.5rem) 1rem;
+  border-color: #705263;
+  background: radial-gradient(ellipse at 30% 0%, #432634, transparent 80%), #20121c;
+  text-align: center;
+}
+#auction-root .dd-auction-empty h2 { color: var(--elite-gold) !important; }
+#auction-root .dd-auction-empty p { max-width: 42ch; }
+#auction-root .dd-auction-guide { margin-top: .45rem; }
+#auction-root .dd-auction-guide summary {
+  display: grid;
+  place-items: center;
+  min-height: 2.85rem;
+  padding: .45rem .95rem;
+  border: 1px solid var(--elite-gold);
+  border-radius: .65rem;
+  color: var(--elite-ink);
+  cursor: pointer;
+}
+#auction-root .dd-auction-guide summary:focus-visible { outline: 2px solid var(--elite-gold); outline-offset: 3px; }
+#auction-root .dd-auction-guide ol { margin: .85rem auto 0; padding-inline-start: 1.3rem; max-width: 42ch; text-align: start; }
+#auction-root .dd-auction-guide li + li { margin-top: .4rem; }
+@media (max-width: 767px) {
+  #auction-root #auction-welcome { bottom: calc(64px + env(safe-area-inset-bottom)); }
+}
+
+#auction-root .dd-auction-empty-mark svg { display: block; width: 2.65rem; height: 2.65rem; }

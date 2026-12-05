@@ -59,7 +59,10 @@ function change(sku,d){if(submitting)return;const next=Number(cart[sku])+d,p=cat
 async function loadQuote(){const request=++requestNumber;quote=null;updateSubmit();$('total').textContent=$('mobileTotal').textContent='—';$('quoteStatus').className='muted';const chosen=items();if(!chosen.length){$('quoteStatus').textContent='Select at least one gadget to place an order.';return}$('quoteStatus').textContent='Checking prices and availability…';try{const r=await fetch('/api/quote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:chosen})}),d=await r.json();if(!r.ok)throw Error(d.error||'Unable to check prices and stock.');if(request!==requestNumber||completed)return;quote=d;$('total').textContent=$('mobileTotal').textContent=money(d.total);$('quoteStatus').textContent='Prices and availability checked.';renderCart();updateSubmit()}catch(e){if(request!==requestNumber)return;$('quoteStatus').textContent=e.message;$('quoteStatus').className='error';updateSubmit()}}
 function refresh(){if(submitting||completed)return;clearVoucher();quote=null;renderCart();loadQuote()}
 async function submitOrder(e){e.preventDefault();if(submitting||completed||!quote||voucherPending)return;if(!$('checkoutForm').checkValidity()){if(contactKeys.some(k=>!$(k).checkValidity()))editContact();if(fulfillment()==='delivery'&&addressKeys.some(k=>!$(k).checkValidity()))editAddress();$('checkoutForm').reportValidity();return}
-if($('remember').checked&&!DDPrivateVault.isUnlocked()){const unlocked=await DDPrivateVault.prompt();if(!unlocked)return;}
+if($('remember').checked&&!DDPrivateVault.isUnlocked()){
+ try{if(!await DDPrivateVault.prompt())return}
+ catch(error){$('status').textContent=error.message;return}
+}
 if($('paymentMethod').value!=='cod'){$('status').textContent='Online payments are coming soon. Please choose cash on delivery or pay at pickup.';return}
 const submittedItems=items(),customer=fields([...contactKeys,...addressKeys]);if(fulfillment()==='pickup')addressKeys.forEach(k=>customer[k]='');submitting=true;updateSubmit();$('checkoutForm').setAttribute('aria-busy','true');$('status').className='muted';$('status').textContent='Submitting your order request…';$('pay').textContent='Submitting…';const controls=[...$('checkoutForm').querySelectorAll('input,select,textarea,button')],disabled=controls.map(el=>el.disabled);controls.forEach(el=>el.disabled=true);
 try{const r=await fetch('/api/create-checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:submittedItems,customer,fulfillment:fulfillment(),payment_method:$('paymentMethod').value,...(appliedVoucher||{})})}),d=await r.json();if(!r.ok)throw Error(d.error||'Your order could not be saved.');saveDetails();recordOrder(d,submittedItems,customer);try{await DDPrivateVault.flush()}catch{ /* The server order is saved even if local privacy storage is full. */ }for(const item of submittedItems)delete cart[item.sku];storeCart();completed=true;$('checkoutForm').hidden=true;$('success').hidden=false;renderConfirmation(d,customer);$('trackOrder').href='track-order.html?order='+encodeURIComponent(d.order_id||'');$('success').focus();window.scrollTo({top:0,behavior:'smooth'})}catch(e){$('status').textContent=e.message;$('status').className='error'}finally{submitting=false;controls.forEach((el,i)=>el.disabled=disabled[i]);$('checkoutForm').removeAttribute('aria-busy');$('pay').textContent='Place order request';if(!completed){updateFulfillment();refresh()}updateSubmit()}}
@@ -78,7 +81,7 @@ if(window.DDPrivateVault.has()){
  const useSaved=document.createElement('button');useSaved.type='button';useSaved.className='secondary-action';useSaved.id='useDefaultDetails';useSaved.textContent='Use my default information';
  const hint=document.createElement('p');hint.className='muted';hint.textContent='Enter details below, or unlock your saved contact and delivery information.';
  $('checkoutForm').prepend(useSaved,hint);
- useSaved.onclick=async()=>{useSaved.disabled=true;try{const ok=await DDPrivateVault.prompt();if(!ok)return;restoreDetails();updateFulfillment();refresh();useSaved.textContent=saved?'Default information applied':'No default information saved';}finally{useSaved.disabled=false}};
+ useSaved.onclick=async()=>{useSaved.disabled=true;try{const ok=await DDPrivateVault.prompt();if(!ok)return;restoreDetails();updateFulfillment();refresh();useSaved.textContent=saved?'Default information applied':'No default information saved';}catch(error){$('status').textContent=error.message}finally{useSaved.disabled=false}};
 }
 updateFulfillment();refresh();
 async function loadCatalog(){try{const r=await fetch('/api/catalog',{cache:'no-store'});if(!r.ok)throw Error('Catalog unavailable');const d=await r.json();for(const p of d.products||[])catalog.set(p.sku,p);catalogLoaded=true;if(!submitting&&!completed)renderCart()}catch{ /* Quote and order APIs remain authoritative if the photo catalog fails. */ }}
@@ -125,6 +128,7 @@ function renderConfirmation(result,customer){
 (async function(){
  const vault=window.DDPrivateVault;
 
+ await vault.init();
  await startPrivateCheckout(vault.storage);
  if(!vault.isUnlocked()){
   const note=document.createElement('p');note.className='muted';note.textContent='Select Save my details to protect saved contact details and order history with a 6-digit PIN.';
