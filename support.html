@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="en">
 <head>
@@ -6,942 +5,131 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <title>Customer Support | DONEDEAL</title>
-
-  <style>
-    :root {
-      font-family: system-ui, -apple-system, sans-serif;
-      color: #192039;
-      background: #f5f6fa;
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-    }
-
-    [hidden],
-    .hidden {
-      display: none !important;
-    }
-
-    header {
-      background: #121c37;
-      color: #fff;
-      padding: 18px max(20px, calc((100vw - 900px) / 2));
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    header a {
-      color: #fff;
-      text-decoration: none;
-      font-weight: 700;
-    }
-
-    main {
-      max-width: 750px;
-      margin: 35px auto;
-      padding: 0 16px 45px;
-    }
-
-    h1 {
-      font-size: clamp(25px, 5vw, 36px);
-      margin-bottom: 8px;
-    }
-
-    h2 {
-      margin-top: 0;
-      font-size: 21px;
-    }
-
-    p {
-      line-height: 1.55;
-      color: #606a7d;
-    }
-
-    .panel {
-      background: #fff;
-      border: 1px solid #e2e5ee;
-      border-radius: 18px;
-      padding: 24px;
-      box-shadow: 0 8px 35px #14223b10;
-      margin-top: 20px;
-    }
-
-    label {
-      display: block;
-      font-weight: 700;
-      font-size: 14px;
-      margin: 14px 0 6px;
-    }
-
-    input,
-    textarea,
-    select,
-    button {
-      font: inherit;
-    }
-
-    input,
-    textarea,
-    select {
-      width: 100%;
-      padding: 13px;
-      border: 1px solid #c9cfdb;
-      border-radius: 9px;
-      background: #fff;
-      color: #192039;
-    }
-
-    textarea {
-      min-height: 110px;
-      resize: vertical;
-    }
-
-    button {
-      background: #e72d81;
-      color: #fff;
-      border: 0;
-      padding: 12px 18px;
-      border-radius: 10px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    button:disabled {
-      opacity: .5;
-      cursor: not-allowed;
-    }
-
-    button.secondary {
-      background: #edf0f7;
-      color: #26324d;
-    }
-
-    button.outline {
-      background: #fff;
-      color: #bd2367;
-      border: 1px solid #e72d81;
-    }
-
-    button:focus-visible,
-    input:focus-visible,
-    textarea:focus-visible {
-      outline: 3px solid #e72d81;
-      outline-offset: 3px;
-    }
-
-    small {
-      color: #606a7d;
-    }
-
-    .row {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-
-    .row button {
-      flex-shrink: 0;
-    }
-
-    #notice {
-      font-weight: 600;
-      color: #9d2458;
-    }
-
-    /* Support choices */
-
-    .choice-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px;
-      margin-top: 20px;
-    }
-
-    .choice {
-      text-align: left;
-      padding: 20px;
-      background: #fff;
-      color: #192039;
-      border: 2px solid #e2e5ee;
-      border-radius: 16px;
-      min-height: 155px;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 8px;
-      transition: border-color .15s, background .15s;
-    }
-
-    .choice:hover,
-    .choice.active {
-      border-color: #e72d81;
-      background: #fff5fa;
-    }
-
-    .choice .symbol {
-      font-size: 29px;
-    }
-
-    .choice strong {
-      font-size: 18px;
-    }
-
-    .choice small {
-      font-weight: 400;
-      line-height: 1.5;
-    }
-
-    /* Shared panels */
-
-    .info-box {
-      background: #f7f8fc;
-      border: 1px solid #e2e5ee;
-      border-radius: 12px;
-      padding: 15px;
-      margin: 16px 0;
-    }
-
-    .info-box p {
-      margin: 6px 0 0;
-    }
-
-    .info-box strong {
-      color: #26324d;
-    }
-
-    .section-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-
-    .section-top h2 {
-      margin-bottom: 0;
-    }
-
-    .helper {
-      font-size: 13px;
-    }
-
-    .contact-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0 12px;
-    }
-
-    /* Status badges */
-
-    .status {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 9px 13px;
-      border-radius: 999px;
-      background: #fff3df;
-      color: #8a5708;
-      font-size: 13px;
-      font-weight: 800;
-      white-space: nowrap;
-    }
-
-    .status::before {
-      content: "";
-      width: 9px;
-      height: 9px;
-      background: #e7a12b;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
-
-    .status.accepted {
-      background: #e4f7eb;
-      color: #17683c;
-    }
-
-    .status.accepted::before {
-      background: #27a35b;
-    }
-
-    .status.ended {
-      background: #edf0f5;
-      color: #586477;
-    }
-
-    .status.ended::before {
-      background: #8c96a7;
-    }
-
-    /* My Conversations */
-
-    #myConversationsPanel {
-      margin-top: 20px;
-    }
-
-    #conversationHistory {
-      display: grid;
-      gap: 12px;
-      margin-top: 16px;
-    }
-
-    #conversationHistory .history-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 16px;
-      background: #f8f9fc;
-      border: 1px solid #e2e5ee;
-      border-radius: 12px;
-    }
-
-    #conversationHistory .history-details {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      flex: 1;
-      min-width: 0;
-    }
-
-    #conversationHistory .history-details strong {
-      display: block;
-      font-size: 15px;
-      line-height: 1.4;
-      color: #192039;
-      overflow-wrap: anywhere;
-    }
-
-    #conversationHistory .history-details small {
-      display: block;
-      font-size: 12px;
-      line-height: 1.5;
-      overflow-wrap: anywhere;
-    }
-
-    #conversationHistory .history-open {
-      flex-shrink: 0;
-      white-space: nowrap;
-      padding: 10px 14px;
-    }
-
-    /* Conversation messages */
-
-    #messages {
-      height: 360px;
-      overflow: auto;
-      background: #f8f9fc;
-      border-radius: 12px;
-      padding: 15px;
-      border: 1px solid #e2e5ee;
-    }
-
-    .bubble {
-      max-width: 88%;
-      padding: 11px 14px;
-      border-radius: 12px;
-      background: #e8ecf5;
-      margin: 10px 0;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-    }
-
-    .bubble.mine {
-      background: #f9dce9;
-      margin-left: auto;
-    }
-
-    .bubble small {
-      display: block;
-      margin-top: 5px;
-    }
-
-    /* Responsive layout */
-
-    @media (max-width: 560px) {
-      #conversationHistory .history-item {
-        flex-direction: column;
-        align-items: stretch;
-      }
-
-      #conversationHistory .history-open {
-        width: 100%;
-      }
-    }
-
-    @media (max-width: 540px) {
-      .choice-grid,
-      .contact-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .choice {
-        min-height: auto;
-      }
-
-      .panel {
-        padding: 18px;
-      }
-
-      main {
-        margin-top: 22px;
-      }
-
-      header {
-        padding: 16px;
-      }
-    }
-    
-/* =========================================
-   DONEDEAL CUSTOMER SUPPORT THEME
-   Pink + Black + White
-   Design only — preserves support functions
-   ========================================= */
-
-:root {
-  color-scheme: light;
-  color: #171717;
-  background: #ffffff;
-  --dd-pink: #ed0871;
-  --dd-pink-hover: #d00662;
-  --dd-black: #111111;
-  --dd-text: #202020;
-  --dd-muted: #656565;
-  --dd-border: #e6e6e9;
-  --dd-soft-pink: #fff1f7;
-}
-
-body {
-  background: #ffffff;
-  color: var(--dd-text);
-}
-
-/* Black header */
-header {
-  background: var(--dd-black);
-  color: #ffffff;
-  border-bottom: 3px solid var(--dd-pink);
-}
-
-header a {
-  color: #ffffff;
-}
-
-header a:hover {
-  color: #ff75b3;
-}
-
-/* Black headings and neutral descriptions */
-h1,
-h2,
-h3 {
-  color: var(--dd-black);
-}
-
-p,
-small,
-.helper {
-  color: var(--dd-muted);
-}
-
-/* White panels */
-.panel {
-  background: #ffffff;
-  border-color: var(--dd-border);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, .055);
-}
-
-/* Pink primary buttons */
-button:not(.choice):not(.secondary):not(.outline) {
-  background: var(--dd-pink);
-  color: #ffffff;
-}
-
-button:not(.choice):not(.secondary):not(.outline):hover:not(:disabled) {
-  background: var(--dd-pink-hover);
-}
-
-/* Neutral secondary buttons */
-button.secondary {
-  background: #f1f1f3;
-  color: var(--dd-black);
-}
-
-button.secondary:hover:not(:disabled) {
-  background: #e7e7ea;
-}
-
-/* Pink outline buttons */
-button.outline {
-  background: #ffffff;
-  color: var(--dd-pink);
-  border-color: var(--dd-pink);
-}
-
-button.outline:hover:not(:disabled) {
-  background: var(--dd-soft-pink);
-}
-
-/* Support choice cards */
-.choice {
-  background: #ffffff;
-  color: var(--dd-black);
-  border-color: var(--dd-border);
-}
-
-.choice:hover,
-.choice.active {
-  background: var(--dd-soft-pink);
-  border-color: var(--dd-pink);
-}
-
-.choice strong {
-  color: var(--dd-black);
-}
-
-.choice small {
-  color: var(--dd-muted);
-}
-
-/* Form inputs */
-input,
-textarea,
-select {
-  background: #ffffff;
-  color: var(--dd-black);
-  border-color: #d4d4d8;
-}
-
-input:focus,
-textarea:focus,
-select:focus {
-  border-color: var(--dd-pink);
-}
-
-button:focus-visible,
-input:focus-visible,
-textarea:focus-visible,
-select:focus-visible,
-a:focus-visible {
-  outline: 3px solid var(--dd-pink);
-  outline-offset: 3px;
-}
-
-/* Informational boxes */
-.info-box {
-  background: #fafafa;
-  border-color: var(--dd-border);
-}
-
-.info-box strong {
-  color: var(--dd-black);
-}
-
-/* Conversation history */
-#conversationHistory .history-item {
-  background: #fafafa;
-  border-color: var(--dd-border);
-}
-
-#conversationHistory .history-details strong {
-  color: var(--dd-black);
-}
-
-/* Conversation messages */
-#messages {
-  background: #fafafa;
-  border-color: var(--dd-border);
-}
-
-.bubble {
-  background: #eeeeef;
-  color: var(--dd-black);
-}
-
-.bubble.mine {
-  background: #ffe0ee;
-  color: var(--dd-black);
-}
-
-/* Neutral saved / ended badges */
-.status.ended {
-  background: #f0f0f2;
-  color: #525252;
-}
-
-.status.ended::before {
-  background: #999999;
-}
-
-/* Keep waiting and accepted status meaningful */
-.status:not(.accepted):not(.ended) {
-  background: #fff1f7;
-  color: #a90050;
-}
-
-.status:not(.accepted):not(.ended)::before {
-  background: var(--dd-pink);
-}
-
-/* Notices */
-#notice {
-  color: #b50057;
-}
-
-/* Mobile-friendly */
-@media (max-width: 540px) {
-  header {
-    border-bottom-width: 2px;
-  }
-
-  .choice {
-    border-radius: 14px;
-  }
-
-  .panel {
-    border-radius: 16px;
-  }
-}
-
-  </style>
-<script src="/dd-unified-theme.js"></script><link rel="stylesheet" href="/dd-mobile-app.css"><style id="dd-support-readable">
-html body #messages{background:var(--mp-bg,var(--pv-bg,#15161b))!important;border:1px solid var(--mp-line,#41414d)!important;padding:14px!important;border-radius:14px!important}
-html body .bubble{background:var(--mp-card,#292a32)!important;color:var(--mp-ink,#f7f6fa)!important;border:1px solid var(--mp-line,#41414d);font:400 15px/1.6 system-ui!important;padding:13px 15px!important;border-radius:13px!important;overflow-wrap:anywhere}
-html body .bubble.mine{background:var(--mp-soft,#402a3a)!important;color:var(--mp-ink,#f7f6fa)!important}
-html body .bubble small{display:block;color:var(--mp-muted,#b5b4c2)!important;font:400 11px/1.5 system-ui!important;margin-top:7px}
-html body form#send{background:var(--mp-card,#202127)!important;color:var(--mp-ink,#f7f6fa)!important;padding:16px!important;border:1px solid var(--mp-line,#41414d)!important;border-radius:14px!important;box-shadow:none!important;font:400 14px/1.6 system-ui!important}
-html body #send label{color:var(--mp-ink,#f7f6fa)!important;font-size:14px!important;font-weight:600!important}
-html body #send textarea{width:100%;box-sizing:border-box;min-height:110px;background:var(--mp-field,#27272f)!important;color:var(--mp-ink,#f7f6fa)!important;border:1px solid var(--mp-line,#41414d)!important;font:400 16px/1.6 system-ui!important;padding:12px!important;border-radius:10px!important}
-html body #send button{background:#dc2c75!important;color:white!important;border:0!important;border-radius:10px!important;font:650 14px/1.4 system-ui!important;min-height:44px;padding:12px 20px!important}
-html body #send .muted,html body #send p{color:var(--mp-muted,#b5b4c2)!important;font:400 12px/1.5 system-ui!important}
-html[data-dd-store-theme=light]{--mp-bg:#f7f6f9;--mp-card:#fff;--mp-ink:#24222c;--mp-muted:#6e6877;--mp-line:#dedbe5;--mp-field:#faf9fc;--mp-soft:#fce8f1}
-</style><link rel="stylesheet" href="/dd-support-premium.css?v=20261119-mode-indicator"><link rel="stylesheet" href="/dd-site-theme.css?v=20261117-1"></head>
-
-<body>
-
-  <header>
-    <a href="/">← DONEDEAL</a>
-    <span>Customer Support</span>
-  </header>
-
+  <script src="/dd-unified-theme.js"></script>
+  <link rel="stylesheet" href="/dd-mobile-app.css">
+  <link rel="stylesheet" href="/dd-site-theme.css?v=20261117-1">
+  <link rel="stylesheet" href="/dd-support-premium.css?v=guided1">
+</head>
+<body class="dd-support-premium">
+  <header class="support-header"><a href="/" aria-label="Done Deal home">DONE<span>DEAL</span></a><button type="button" data-dd-theme-toggle data-dd-global-theme>Theme</button></header>
   <main>
+    <div class="support-title">
+      <h1>Customer Support</h1>
+      <button class="secondary" type="button" data-dd-theme-toggle data-dd-global-theme>Theme</button>
+      <a href="#myConversationsPanel">View conversations</a>
+    </div>
+    <nav id="supportChoices" aria-label="Support method">
+      <button type="button" id="chooseTicket" aria-pressed="true">Create a ticket</button>
+      <button type="button" id="chooseLive" aria-pressed="false">Live support</button>
+    </nav>
 
-    <h1>Customer support</h1>
-
-    <p>
-      We’re here to help.
-    </p>
-
-    <!-- Support method selection -->
-
-    <section id="supportChoices">
-      <div class="choice-grid">
-
-        <button
-          type="button"
-          class="choice"
-          id="chooseLive"
-          aria-pressed="false"
-        >
-          <span class="symbol" aria-hidden="true">💬</span>
-          <strong>Live Agent</strong>
-          <small>
-            Join the waiting queue and chat with an available
-            DONEDEAL support agent.
-          </small>
-        </button>
-
-        <button
-          type="button"
-          class="choice active"
-          id="chooseTicket"
-          aria-pressed="true"
-        >
-          <span class="symbol" aria-hidden="true">🎫</span>
-          <strong>Create a Ticket</strong>
-          <small>
-            Send your concern and receive replies in your
-            support conversation.
-          </small>
-        </button>
-
+    <section class="support-panel" id="start" aria-labelledby="startTitle">
+      <div class="support-section-top">
+        <h2 id="startTitle">Create a support ticket</h2>
+        <span id="startModeLabel" class="status ended">Ticket Support</span>
       </div>
-    </section>
-
-    <!-- My Conversations -->
-
-    <section class="panel" id="myConversationsPanel">
-
-      <div class="section-top">
-        <h2>Conversations</h2>
-
-        <span class="status ended" id="conversationCount">
-          0 Saved
-        </span>
-      </div>
-
-      <p>
-        Reopen your previous support tickets and Live Agent
-        conversations saved in this browser.
-      </p>
-
-      <div id="conversationHistory" aria-live="polite">
-
-        <div class="info-box" id="emptyConversationHistory">
-          <strong>No saved conversations yet</strong>
-
-          <p>
-            Your support conversations will appear here
-            after you create one.
-          </p>
-        </div>
-
-      </div>
-
-      <p class="helper">
-        Conversations are saved on this device and browser only.
-        Clearing browser storage may remove access to them.
-      </p>
-
-    </section>
-
-    <!-- New support conversation form -->
-
-    <section class="panel" id="start">
-
-      <div class="section-top">
-        <h2 id="startTitle">Create a Support Ticket</h2>
-
-        <span id="startModeLabel" class="status ended">
-          Ticket Support
-        </span>
-      </div>
-
-      <p id="startDescription">
-        Describe your concern and our support team can reply here.
-      </p>
-
-      <form id="newTicket">
-
-        <label for="name">Your name</label>
-
-        <input
-          id="name"
-          maxlength="80"
-          autocomplete="name"
-          required
-        >
-
-        <div class="contact-grid">
-
-          <div>
-            <label for="email">Email address</label>
-
-            <input
-              id="email"
-              type="email"
-              maxlength="160"
-              autocomplete="email"
-              required
-            >
+      <p id="startDescription">Describe your concern and our support team can reply here.</p>
+      <ol class="support-steps" aria-label="Ticket progress">
+        <li aria-current="step"><span aria-hidden="true">1</span>Choose issue</li>
+        <li><span aria-hidden="true">2</span>Add details</li>
+        <li><span aria-hidden="true">3</span>Review</li>
+      </ol>
+      <form id="newTicket" novalidate>
+        <section data-support-step>
+          <h3 tabindex="-1">How can we help?</h3>
+          <div class="support-topics">
+            <label><input type="radio" name="topic" value="Delivery Concern" required>Order &amp; delivery</label>
+            <label><input type="radio" name="topic" value="Warranty Inquiry" required>Warranty &amp; returns</label>
+            <label><input type="radio" name="topic" value="General Inquiry" required>Product questions</label>
+            <label><input type="radio" name="topic" value="other" required>Other concerns</label>
           </div>
-
-          <div>
-            <label for="phone">
-              Phone number (optional)
-            </label>
-
-            <input
-              id="phone"
-              type="tel"
-              maxlength="30"
-              autocomplete="tel"
-              placeholder="+63..."
-            >
+          <div id="otherConcern" hidden>
+            <label for="subject">Concern category</label>
+            <select id="subject" disabled>
+              <option value="" disabled selected>Select a concern</option>
+              <option>Refund Request</option><option>Order Follow-up</option><option>Affiliate Application</option>
+              <option>Store Pickup</option><option>Website Concern</option><option>Rewards Inquiry</option><option>Payment Error</option>
+            </select>
           </div>
-
+        </section>
+        <section data-support-step hidden>
+          <h3 tabindex="-1">Add your details</h3>
+          <label for="name">Your name</label>
+          <input id="name" maxlength="80" autocomplete="name" required>
+          <label for="email">Email address</label>
+          <input id="email" type="email" maxlength="160" autocomplete="email" required>
+          <div id="livePhone" hidden>
+            <label for="phone">Phone number <span>(optional)</span></label>
+            <input id="phone" type="tel" maxlength="30" autocomplete="tel">
+          </div>
+          <label for="supportOrder">Order number <span>(optional)</span></label>
+          <input id="supportOrder" maxlength="80">
+          <label for="initial">Message</label>
+          <textarea id="initial" maxlength="2000" rows="4" required></textarea>
+          <p class="helper">Keep passwords, PINs, OTPs, and payment details private. Order changes require separate verification.</p>
+        </section>
+        <section data-support-step hidden>
+          <h3 tabindex="-1">Review your request</h3>
+          <dl id="supportReview"></dl>
+          <p id="liveFormNotice" class="info-box hidden">Your request will enter the Live Agent waiting queue.</p>
+        </section>
+        <p id="ticketFeedback" class="support-feedback" role="status" hidden></p>
+        <div class="support-form-actions">
+          <button type="button" id="supportBack" class="secondary" hidden>Back</button>
+          <button type="button" id="supportNext">Continue</button>
+          <button type="submit" id="startSubmit" hidden>Create support ticket</button>
         </div>
-
-        <p class="helper">
-          A valid email address is currently required to create a
-          support conversation. Phone-only contact is coming in
-          a separate update.
-        </p>
-
-        <label for="subject">
-          What can we help with?
-        </label>
-
-        <select id="subject" required aria-label="Concern category"><option value="" disabled selected>Select your concern</option><option value="Refund Request">Refund Request</option><option value="Delivery Concern">Delivery Concern</option><option value="Order Follow-up">Order Follow-up</option><option value="Warranty Inquiry">Warranty Inquiry</option><option value="General Inquiry">General Inquiry</option><option value="Affiliate Application">Affiliate Application</option><option value="Store Pickup">Store Pickup</option><option value="Website Concern">Website Concern</option><option value="Rewards Inquiry">Rewards Inquiry</option><option value="Payment Error">Payment Error</option></select>
-
-        <label for="initial">Message</label>
-
-        <textarea
-          id="initial"
-          maxlength="2000"
-          required
-        ></textarea>
-
-        <div id="liveFormNotice" class="info-box hidden">
-
-          <strong>Live Agent Queue</strong>
-
-          <p>
-            After submitting, your request will enter the
-            waiting queue. The first available agent to
-            accept can assist you.
-          </p>
-
-        </div>
-
-        <p>
-          <small>
-            Never share passwords, OTPs, full card numbers,
-            or banking credentials. Order changes require
-            separate verification.
-          </small>
-        </p>
-
-        <button type="submit" id="startSubmit">
-          Create Support Ticket
-        </button>
-
       </form>
-
     </section>
 
-    <!-- Live Agent waiting status -->
-
-    <section class="panel hidden" id="liveWaitingPanel">
-
-      <div class="section-top">
-        <h2>Live Agent Status</h2>
-
-        <span id="liveQueueStatus" class="status">
-          Waiting
-        </span>
+    <section class="support-panel" id="myConversationsPanel" aria-labelledby="inboxTitle">
+      <div class="support-section-top">
+        <h2 id="inboxTitle">Conversations</h2><span class="status ended" id="conversationCount">0 saved</span>
       </div>
-
-      <p id="liveQueueMessage">
-        Waiting for an available support agent.
-      </p>
-
-      <div id="agentsBusyNotice" class="info-box hidden">
-
-        <strong>
-          Our live agents are currently busy
-        </strong>
-
-        <p>
-          You may continue waiting, or create a separate
-          support ticket for follow-up.
-        </p>
-
-      </div>
-
-      <div class="row">
-
-        <button
-          type="button"
-          id="waitForAgent"
-          class="secondary"
-        >
-          Continue Waiting
-        </button>
-
-        <button
-          type="button"
-          id="createTicketInstead"
-          class="outline"
-        >
-          Create a Ticket
-        </button>
-
-      </div>
-
-      <p class="helper">
-        Queue status updates automatically while this page is open.
-      </p>
-
+      <div id="conversationHistory"></div>
+      <p class="helper">Conversation access is saved on this browser. Clearing browser storage may remove access.</p>
     </section>
 
-    <!-- Customer support conversation -->
-
-    <section class="panel hidden" id="conversation">
-
-      <div class="section-top">
-        <button type="button" id="backToInbox" aria-label="Back to conversations">←</button><span class="dd-support-avatar" aria-hidden="true">D</span><h2>DONEDEAL Support</h2><button id="minimizeSupport" type="button" aria-label="Minimize customer support">−</button><button id="closeSupport" type="button" aria-label="Close customer support">×</button>
-
-        <span id="conversationMode" class="status ended">
-          Support Ticket
-        </span>
+    <section class="support-panel hidden" id="conversation" aria-labelledby="chatTitle">
+      <div class="support-chat-head">
+        <button type="button" id="backToInbox" aria-label="Back to conversations">←</button>
+        <div><h2 id="chatTitle" tabindex="-1">DONEDEAL Support</h2><p id="ticketInfo"></p></div>
+        <button type="button" class="support-chat-theme" data-dd-theme-toggle data-dd-global-theme>Theme</button>
+        <button id="minimizeSupport" type="button" aria-label="Minimize customer support">−</button>
+        <button id="closeSupport" type="button" aria-label="Close customer support">×</button>
       </div>
+      <div class="support-chat-status"><span id="conversationMode" class="status ended">Support Ticket</span></div>
 
-      <p id="ticketInfo"></p>
-
-      <div
-        id="messages"
-        role="log"
-        aria-live="polite"
-      ></div>
-
-      <form id="send">
-
-        <label for="message">
-          Your reply
-        </label>
-
-        <textarea
-          id="message" placeholder="Message support…" rows="1"
-          maxlength="2000"
-          required
-        ></textarea>
-
-        <div class="row">
-
-          <button type="submit">
-            <span aria-hidden="true">➤</span><span class="dd-sr-only">Send message</span>
-          </button>
-
-          <small>
-            Never share your PIN or password.
-          </small>
-
+      <section class="info-box hidden" id="liveWaitingPanel" aria-label="Live Agent Status">
+        <span id="liveQueueStatus" class="status">Waiting</span>
+        <p id="liveQueueMessage">Waiting for an available support agent.</p>
+        <p id="agentsBusyNotice" class="hidden">Agents are busy. You can stay in the queue or create a ticket.</p>
+        <div class="support-form-actions">
+          <button type="button" id="waitForAgent" class="secondary">Continue waiting</button>
+          <button type="button" id="createTicketInstead" class="secondary">Create a ticket</button>
         </div>
+      </section>
 
+      <div id="messages" role="log" aria-label="Conversation messages" aria-live="polite" tabindex="0"></div>
+      <form id="send" class="hidden">
+        <label for="message" class="dd-sr-only">Write a message</label>
+        <div class="support-compose">
+          <textarea id="message" placeholder="Write a message…" rows="1" maxlength="2000" required></textarea>
+          <button type="submit" id="sendMessage">Send</button>
+        </div>
+        <div class="support-send-feedback">
+          <p id="sendFeedback" class="support-feedback" role="status"></p>
+          <button type="button" id="retryMessage" class="secondary" hidden>Retry</button>
+        </div>
       </form>
-
-      <p>
-        <small>
-          Keep this browser's ticket access saved to return later.
-          If you clear browser storage, you may lose access
-          to this conversation.
-        </small>
-      </p>
-
-      <button
-        type="button"
-        id="newConversation"
-        class="secondary"
-      >
-        Start Another Conversation
-      </button>
-
+      <div class="support-chat-footer">
+        <p id="chatNotice" class="support-feedback" role="status"></p>
+        <button type="button" id="newConversation" class="secondary">Start another conversation</button>
+      </div>
     </section>
-
-    <p id="notice" role="status"></p>
-
+    <p id="notice" class="support-feedback" role="status"></p>
   </main>
-
-  <script src="/support.js?v=20261119-mode-indicator" defer></script>
-
-<script src="/dd-mobile-app.js?v=20261203-searchheader1"></script></body>
+  <script src="/support.js?v=guided1" defer></script>
+  <script src="/dd-mobile-app.js?v=20261203-searchheader1"></script>
+</body>
 </html>

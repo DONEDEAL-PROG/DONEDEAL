@@ -9,14 +9,165 @@ const historyKey='dd_support_guest_history_v1';
 
 let ticket=null;
 let mode='ticket';
-let busy=false;
+let refreshingTicket=null;
 let checkingLive=false;
 let checkingAvailability=false;
 let lastAvailability=null;
+let sending=false;
+let creating=false;
+let lastMessages='';
+let currentStep=0;
 
 const note=message=>{
-  $('notice').textContent=message;
+  $('notice').textContent=ticket? '':message;
+  $('chatNotice').textContent=ticket?message:'';
 };
+
+const form=$('newTicket');
+const steps=[...form.querySelectorAll('[data-support-step]')];
+const markers=[...document.querySelectorAll('.support-steps li')];
+
+function subject(){
+  const value=form.elements.topic.value;
+  return value==='other'?$('subject').value:value;
+}
+
+function syncTopic(){
+  const other=form.elements.topic.value==='other';
+  $('otherConcern').hidden=!other;
+  $('subject').disabled=!other;
+  $('subject').required=other;
+}
+
+function requestMessage(){
+  const order=$('supportOrder').value.trim();
+  const message=$('initial').value.trim();
+  return order?'Order number: '+order+'\n\n'+message:message;
+}
+
+function feedback(message){
+  $('ticketFeedback').textContent=message;
+  $('ticketFeedback').hidden=!message;
+}
+
+function validStep(index){
+  if(index===1){
+    const draft=$('initial');
+    $('name').setCustomValidity($('name').value.trim()?'':'Enter your name.');
+    draft.setCustomValidity(!draft.value.trim()?'Enter a message.':
+      requestMessage().length>2000?'Shorten your message so the order number and message total 2,000 characters or less.':'');
+  }
+  for(const field of steps[index].querySelectorAll('input,select,textarea')){
+    if(!field.reportValidity())return false;
+  }
+  return true;
+}
+
+function review(){
+  const rows=[
+    ['Concern',subject()],['Name',$('name').value.trim()],['Email',$('email').value.trim()],
+    ['Phone',mode==='live'?$('phone').value.trim():''],['Order number',$('supportOrder').value.trim()],
+    ['Message',$('initial').value.trim()]
+  ];
+  const list=$('supportReview');
+  list.replaceChildren();
+  for(const [label,value] of rows){
+    if(!value)continue;
+    const name=document.createElement('dt');
+    const detail=document.createElement('dd');
+    name.textContent=label;
+    detail.textContent=value;
+    list.append(name,detail);
+  }
+}
+
+function showStep(index,focus=true){
+  currentStep=index;
+  feedback('');
+  steps.forEach((panel,i)=>{panel.hidden=i!==index});
+  markers.forEach((marker,i)=>{
+    if(i===index)marker.setAttribute('aria-current','step');
+    else marker.removeAttribute('aria-current');
+    marker.classList.toggle('complete',i<index);
+    marker.firstElementChild.textContent=i<index?'✓':String(i+1);
+  });
+  $('supportBack').hidden=index===0;
+  $('supportNext').hidden=index===2;
+  $('supportNext').textContent=index===1?'Review request':'Continue';
+  $('startSubmit').hidden=index!==2;
+  if(index===2)review();
+  if(focus)steps[index].querySelector('h3').focus();
+}
+
+form.addEventListener('change',event=>{
+  if(event.target.name==='topic')syncTopic();
+});
+form.addEventListener('input',()=>{
+  $('initial').setCustomValidity('');
+  $('name').setCustomValidity('');
+  feedback('');
+});
+function nextStep(){
+  if(currentStep<2&&validStep(currentStep))showStep(currentStep+1);
+}
+$('supportBack').onclick=()=>{if(!creating)showStep(currentStep-1)};
+$('supportNext').onclick=nextStep;
+
+const compose=$('message');
+function resizeComposer(){
+  compose.style.height='46px';
+  compose.style.height=Math.min(112,Math.max(46,compose.scrollHeight))+'px';
+}
+function resetComposer(){
+  compose.value='';
+  $('sendFeedback').textContent='';
+  $('retryMessage').hidden=true;
+  $('sendMessage').disabled=true;
+  resizeComposer();
+}
+compose.addEventListener('input',()=>{
+  $('sendMessage').disabled=sending||!compose.value.trim();
+  resizeComposer();
+});
+
+const dateFormat=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'});
+const timeFormat=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'});
+function messageDate(value){
+  const raw=typeof value==='string'?value:'';
+  return new Date(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(raw)?raw.replace(' ','T')+'Z':raw);
+}
+
+function appendMessage(list,message){
+  const mine=message.sender==='guest';
+  const div=document.createElement('article');
+  div.className='bubble'+(mine?' mine':'');
+  const author=document.createElement('strong');
+  author.textContent=mine?'You':'DONEDEAL Support';
+  const text=document.createElement('div');
+  text.textContent=message.body;
+  div.append(author,text);
+  const date=messageDate(message.created_at);
+  if(!Number.isNaN(date.getTime())){
+    const time=document.createElement('time');
+    time.dateTime=date.toISOString();
+    time.textContent=timeFormat.format(date);
+    div.append(time);
+  }
+  list.append(div);
+}
+
+function showTicketStatus(status,messages){
+  const badge=$('conversationMode');
+  const last=messages.at(-1);
+  const closed=status==='closed';
+  const live=ticket?.mode==='live'
+    ? {waiting:'Waiting for agent',accepted:'Agent connected',ended:'Chat ended',cancelled:'Cancelled'}[ticket.liveState]
+    : '';
+  badge.textContent=closed?'Closed':live|| (last?.sender==='guest'?'Awaiting reply':last?'Support replied':'Open');
+  badge.className='status '+(closed||['ended','cancelled'].includes(ticket?.liveState)?'ended':
+    ticket?.liveState==='accepted'||(!live&&last&&last.sender!=='guest')?'accepted':'');
+  $('send').classList.toggle('hidden',closed);
+}
 
 async function json(url,options={}){
   const response=await fetch(url,{
@@ -142,8 +293,7 @@ function renderHistory(){
     history.unshift(normalizeTicket(ticket));
   }
 
-  count.textContent=
-    String(history.length);
+  count.textContent=String(history.length)+' saved';
 
   container.replaceChildren();
 
@@ -172,10 +322,6 @@ function renderHistory(){
 
     const title=document.createElement('strong');
 
-    const type=item.mode==='live'
-      ?'💬 Live Agent'
-      :'🎫 Support Ticket';
-
     title.textContent=item.subject|| (item.mode==='live'?'Live support':'Support ticket');
 
     const reference=document.createElement('small');
@@ -197,10 +343,10 @@ function renderHistory(){
 
     const isCurrent=ticket?.id===item.id;
 
-    button.textContent='';button.setAttribute('aria-label','Open '+title.textContent);card.classList.toggle('current',isCurrent);
+    button.textContent='Open';button.setAttribute('aria-label','Open '+title.textContent);card.classList.toggle('current',isCurrent);
 
     button.addEventListener('click',()=>{
-      document.body.classList.add('dd-support-chat');if(isCurrent){show();return}openSavedConversation(item);
+      if(isCurrent){show();refreshAll();return}openSavedConversation(item);
     });
 
     card.append(details,button);
@@ -212,13 +358,6 @@ function setMode(next){
   mode=next==='live'?'live':'ticket';
 
   const live=mode==='live';
-
-  // Keep the visible inbox tabs synchronized with the selected support mode.
-  document.querySelectorAll('.dd-support-inbox-actions button').forEach(button=>{
-    const active=button.dataset.supportMode===mode;
-    button.classList.toggle('is-active',active);
-    button.setAttribute('aria-pressed',String(active));
-  });
 
   $('chooseLive').classList.toggle(
     'active',
@@ -260,6 +399,9 @@ function setMode(next){
     ?'Join Live Agent Queue'
     :'Create Support Ticket';
 
+  $('livePhone').hidden=!live;
+  if(currentStep===2)review();
+
   $('liveFormNotice').classList.toggle(
     'hidden',
     !live
@@ -267,7 +409,8 @@ function setMode(next){
 }
 
 function show(){
-  const hasTicket=!!ticket;document.body.classList.toggle('dd-support-chat',hasTicket);
+  const hasTicket=!!ticket;
+  document.body.classList.toggle('dd-support-chat',hasTicket);
   const isLive=hasTicket&&ticket.mode==='live';
 
   $('supportChoices').classList.toggle(
@@ -275,10 +418,8 @@ function show(){
     hasTicket
   );
 
-  $('start').classList.toggle(
-    'hidden',
-    hasTicket
-  );
+  $('start').classList.toggle('hidden',hasTicket);
+  $('myConversationsPanel').classList.toggle('hidden',hasTicket);
 
   $('conversation').classList.toggle(
     'hidden',
@@ -294,9 +435,8 @@ function show(){
     ?'Live Agent'
     :'Support Ticket';
 
-  $('conversationMode').className=isLive
-    ?'status'
-    :'status ended';
+  $('conversationMode').className='status ended';
+  if(hasTicket)$('send').classList.add('hidden');
 
   renderHistory();
 }
@@ -319,6 +459,7 @@ function renderLiveState(state,message){
   if(!ticket||ticket.mode!=='live')return;
 
   ticket.liveState=state;
+  if(!$('send').classList.contains('hidden'))showTicketStatus('open',[]);
 
   const badge=$('liveQueueStatus');
   const info=$('liveQueueMessage');
@@ -416,7 +557,7 @@ async function refreshLive(){
       }
     );
 
-    if(!ticket||ticket.id!==active.id)return;
+    if(ticket!==active)return;
 
     renderLiveState(
       data.state,
@@ -435,10 +576,10 @@ async function refreshLive(){
 }
 
 async function refresh(){
-  if(!ticket||busy)return;
+  if(!ticket||refreshingTicket===ticket)return;
 
   const active=ticket;
-  busy=true;
+  refreshingTicket=active;
 
   try{
     const data=await json(
@@ -451,12 +592,9 @@ async function refresh(){
       }
     );
 
-    if(!ticket||ticket.id!==active.id)return;
+    if(ticket!==active)return;
 
-    $('ticketInfo').textContent=
-      data.ticket.id+' · '+
-      data.ticket.subject+' · '+
-      data.ticket.status;
+    $('ticketInfo').textContent='Ticket '+data.ticket.id+' · '+data.ticket.subject;
 
     if(
       data.ticket.subject&&
@@ -468,53 +606,39 @@ async function refresh(){
     }
 
     const list=$('messages');
-
-    const nearBottom=
-      list.scrollHeight-
-      list.scrollTop-
-      list.clientHeight<70;
-
-    list.replaceChildren();
-
-    for(const message of data.messages){
-      const div=document.createElement('div');
-
-      div.className='bubble'+(
-        message.sender==='guest'
-          ?' mine'
-          :''
-      );
-
-      const text=document.createElement('div');
-      text.textContent=message.body;
-
-      const meta=document.createElement('small');
-
-      meta.textContent=(
-        message.sender==='guest'
-          ?'You'
-          :'DONEDEAL Support'
-      )+' · '+message.created_at;
-
-      div.append(text,meta);
-      list.append(div);
+    const messages=data.messages;
+    const signature=JSON.stringify(messages.map(message=>[message.id,message.body,message.sender,message.created_at]));
+    if(signature!==lastMessages){
+      const nearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<70;
+      const prefix=list.querySelectorAll('.bubble').length;
+      const appendOnly=lastMessages&&JSON.stringify(messages.slice(0,prefix).map(message=>
+        [message.id,message.body,message.sender,message.created_at]))===lastMessages;
+      const start=appendOnly?prefix:0;
+      if(!appendOnly)list.replaceChildren();
+      let previousDate=start?messageDate(messages[start-1].created_at).toDateString():null;
+      for(const message of messages.slice(start)){
+        const date=messageDate(message.created_at);
+        const day=date.toDateString();
+        if(day!==previousDate&&!Number.isNaN(date.getTime())){
+          const divider=document.createElement('p');
+          divider.className='support-chat-date';
+          divider.textContent=day===new Date().toDateString()?'Today':dateFormat.format(date);
+          list.append(divider);
+        }
+        previousDate=day;
+        appendMessage(list,message);
+      }
+      if(nearBottom||!lastMessages)list.scrollTop=list.scrollHeight;
+      lastMessages=signature;
     }
-
-    if(nearBottom){
-      list.scrollTop=list.scrollHeight;
-    }
-
-    $('send').classList.toggle(
-      'hidden',
-      data.ticket.status==='closed'
-    );
+    showTicketStatus(data.ticket.status,messages);
 
   }catch(error){
     if(ticket?.id===active.id){
       note(error.message);
     }
   }finally{
-    busy=false;
+    if(refreshingTicket===active)refreshingTicket=null;
   }
 }
 
@@ -540,7 +664,8 @@ function openSavedConversation(item){
 
   lastAvailability=null;
 
-  $('message').value='';
+  resetComposer();
+  lastMessages='';
   $('messages').replaceChildren();
   $('ticketInfo').textContent='Loading conversation...';
 
@@ -559,13 +684,8 @@ function openSavedConversation(item){
     refreshAvailability();
   }
 
-  note('Opening saved conversation...');
-
-  refreshAll().then(()=>{
-    if(ticket?.id===item.id){
-      note('');
-    }
-  });
+  note('');
+  refreshAll();
 
   $('conversation').scrollIntoView({
     behavior:'smooth',
@@ -583,8 +703,15 @@ function startNewConversation(nextMode){
 
   saveTicket();
 
-  $('message').value='';
-  $('initial').value='';
+  resetComposer();
+  form.reset();
+  $('initial').setCustomValidity('');
+  $('name').setCustomValidity('');
+  lastMessages='';
+  $('messages').replaceChildren();
+  $('ticketInfo').textContent='';
+  syncTopic();
+  showStep(0,false);
 
   setMode(nextMode||'ticket');
   show();
@@ -596,129 +723,105 @@ function startNewConversation(nextMode){
   });
 }
 
-$('chooseLive').addEventListener('click',()=>{
-  setMode('live');
-  note('');
-});
-
-$('chooseTicket').addEventListener('click',()=>{
-  setMode('ticket');
-  note('');
-});
-
-$('newTicket').addEventListener(
-  'submit',
-  async event=>{
-    event.preventDefault();
-
-    const button=$('startSubmit');
-    button.disabled=true;
+function chooseMode(next){
+  if(creating)return;
+  if(ticket)startNewConversation(next);
+  else{
+    setMode(next);
     note('');
+  }
+}
+$('chooseLive').addEventListener('click',()=>chooseMode('live'));
+$('chooseTicket').addEventListener('click',()=>chooseMode('ticket'));
 
-    const selectedMode=mode;
+form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(creating)return;
+  if(currentStep!==2){
+    nextStep();
+    return;
+  }
+  for(let i=0;i<2;i++){
+    showStep(i,false);
+    if(!validStep(i))return;
+  }
+  showStep(2,false);
 
-    const endpoint=selectedMode==='live'
-      ?'/api/support/live'
-      :'/api/support/tickets';
+  creating=true;
+  const button=$('startSubmit');
+  button.disabled=$('supportBack').disabled=$('chooseLive').disabled=$('chooseTicket').disabled=true;
+  feedback('Submitting request…');
 
-    const payload={
-      name:$('name').value.trim(),
-      email:$('email').value.trim(),
-      subject:$('subject').value.trim(),
-      message:$('initial').value.trim()
+  const selectedMode=mode;
+  const endpoint=selectedMode==='live'?'/api/support/live':'/api/support/tickets';
+  const payload={
+    name:$('name').value.trim(),
+    email:$('email').value.trim(),
+    subject:subject(),
+    message:requestMessage()
+  };
+  if(selectedMode==='live')payload.phone=$('phone').value.trim();
+
+  try{
+    const data=await json(endpoint,{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)
+    });
+    ticket={
+      id:data.id,access:data.access,mode:selectedMode,subject:payload.subject,savedAt:new Date().toISOString()
     };
-
-    if(selectedMode==='live'){
-      payload.phone=$('phone').value.trim();
-    }
-
-    try{
-      const data=await json(endpoint,{
-        method:'POST',
-        headers:{
-          'Content-Type':'application/json'
-        },
-        body:JSON.stringify(payload)
-      });
-
-      ticket={
-        id:data.id,
-        access:data.access,
-        mode:selectedMode,
-        subject:payload.subject,
-        savedAt:new Date().toISOString()
-      };
-
-      saveTicket();
-      saveHistory(ticket);
-      show();
-
-      if(selectedMode==='live'){
-        renderLiveState(
-          data.state||'waiting',
-          data.message
-        );
-      }
-
-      await Promise.all([
-        refreshAll(),
-        selectedMode==='live'
-          ?refreshAvailability()
-          :Promise.resolve()
-      ]);
-
-      note(selectedMode==='live'
-        ?'Live Agent request created. Keep this page open while waiting.'
-        :'Ticket created. Save your ticket reference.'
-      );
-
-    }catch(error){
-      note(error.message);
-    }finally{
-      button.disabled=false;
-    }
+    resetComposer();
+    lastMessages='';
+    $('messages').replaceChildren();
+    $('ticketInfo').textContent='Ticket '+ticket.id+' · '+ticket.subject;
+    saveTicket();
+    saveHistory(ticket);
+    show();
+    $('chatTitle').focus();
+    if(selectedMode==='live')renderLiveState(data.state||'waiting',data.message);
+    note(selectedMode==='live'?'Live Agent request created. Keep this page open while waiting.':'Ticket created.');
+    await Promise.all([refreshAll(),selectedMode==='live'?refreshAvailability():Promise.resolve()]);
+  }catch(error){
+    feedback(error.message);
+  }finally{
+    creating=false;
+    button.disabled=$('supportBack').disabled=$('chooseLive').disabled=$('chooseTicket').disabled=false;
   }
-);
+});
 
-$('send').addEventListener(
-  'submit',
-  async event=>{
-    event.preventDefault();
-
-    if(!ticket)return;
-
-    const active=ticket;
-
-    const button=event.target.querySelector(
-      'button'
-    );
-
-    button.disabled=true;
-    note('');
-
-    try{
-      await json('/api/support/conversation',{
-        method:'POST',
-        headers:{
-          'Content-Type':'application/json'
-        },
-        body:JSON.stringify({
-          id:active.id,
-          access:active.access,
-          message:$('message').value
-        })
-      });
-
-      $('message').value='';
-      await refreshAll();
-
-    }catch(error){
-      note(error.message);
-    }finally{
-      button.disabled=false;
+async function sendMessage(){
+  const message=compose.value.trim();
+  if(!ticket||!message||sending||$('send').classList.contains('hidden'))return;
+  const active=ticket;
+  sending=true;
+  $('sendMessage').disabled=true;
+  $('retryMessage').hidden=true;
+  $('sendFeedback').textContent='Sending…';
+  try{
+    await json('/api/support/conversation',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({id:active.id,access:active.access,message})
+    });
+    if(ticket!==active)return;
+    if(compose.value.trim()===message){
+      compose.value='';
+      resizeComposer();
     }
+    $('sendFeedback').textContent='Sent';
+    await refreshAll();
+  }catch(error){
+    if(ticket!==active)return;
+    $('sendFeedback').textContent='Could not send: '+error.message;
+    $('retryMessage').hidden=false;
+  }finally{
+    sending=false;
+    $('sendMessage').disabled=!compose.value.trim();
   }
-);
+}
+$('send').addEventListener('submit',event=>{
+  event.preventDefault();
+  sendMessage();
+});
+$('retryMessage').onclick=sendMessage;
 
 $('waitForAgent').addEventListener(
   'click',
@@ -766,14 +869,27 @@ $('newConversation').addEventListener(
 
 const embedded=new URLSearchParams(location.search).get('widget')==='1';
 if(embedded)document.documentElement.classList.add('dd-support-embedded');
-function dock(action){try{if(action==='close')sessionStorage.removeItem('ddSupportDock');else sessionStorage.setItem('ddSupportDock','minimized')}catch{}if(embedded){parent.postMessage({type:'dd-support-dock',action},location.origin)}else{document.body.classList.remove('dd-support-chat');window.dispatchEvent(new CustomEvent('dd-support-dock',{detail:action}))}}
+function dock(action){try{if(action==='close')sessionStorage.removeItem('ddSupportDock');else sessionStorage.setItem('ddSupportDock','minimized')}catch{}if(embedded){parent.postMessage({type:'dd-support-dock',action},location.origin)}else{showInbox();window.dispatchEvent(new CustomEvent('dd-support-dock',{detail:action}))}}
 $('minimizeSupport').onclick=()=>dock('minimize');$('closeSupport').onclick=()=>dock('close');
-$('backToInbox').onclick=()=>{document.body.classList.remove('dd-support-chat');$('myConversationsPanel').scrollIntoView({block:'start'});};
-document.body.classList.add('dd-support-premium');
-$('message').addEventListener('input',()=>{const field=$('message');field.style.height='43px';field.style.height=Math.min(110,Math.max(43,field.scrollHeight))+'px';});
-const inboxActions=document.createElement('div');inboxActions.className='dd-support-inbox-actions';
-for(const [label,next] of [['＋ New ticket','ticket'],['Live support','live']]){const b=document.createElement('button');b.type='button';b.dataset.supportMode=next;b.textContent=label;b.onclick=()=>{startNewConversation(next);document.body.classList.remove('dd-support-chat');$('start').scrollIntoView({block:'start',behavior:'smooth'})};inboxActions.append(b)}
-$('myConversationsPanel').before(inboxActions);
+function showInbox(){
+  document.body.classList.remove('dd-support-chat');
+  $('myConversationsPanel').classList.remove('hidden');
+  $('supportChoices').classList.remove('hidden');
+  $('myConversationsPanel').scrollIntoView({block:'start'});
+}
+$('backToInbox').onclick=showInbox;
+function syncViewport(){
+  const viewport=window.visualViewport;
+  if(!viewport)return;
+  document.documentElement.style.setProperty('--support-height',viewport.height+'px');
+  document.documentElement.style.setProperty('--support-offset',viewport.offsetTop+'px');
+}
+window.visualViewport?.addEventListener('resize',syncViewport);
+window.visualViewport?.addEventListener('scroll',syncViewport);
+syncViewport();
+syncTopic();
+showStep(0,false);
+resetComposer();
 // Restore current conversation.
 try{
   const saved=JSON.parse(
@@ -845,10 +961,13 @@ document.addEventListener(
  startNewConversation('ticket');
  const reference=params.get('recovery_ref')||'';
  const validReference=/^[0-9a-f-]{36}$/i.test(reference)?reference:'';
+ form.querySelector('[value="other"]').checked=true;
+ syncTopic();
  $('subject').value='Website Concern';
+ showStep(1,false);
  $('initial').value='PIN RECOVERY REQUEST\n\nHello Done Deal Customer Support, I forgot my 6-digit customer PIN and would like assistance with a staff-approved reset.\n\n'+(validReference?'Recovery request reference: '+validReference+'\n\n':'A recovery reference is not available yet. Please help me check whether this browser has a registered recovery backup.\n\n')+'Please verify my identity through my previously registered contact details before approving recovery. I understand I should not share my PIN or password in this ticket.';
- try{const summary=JSON.parse(localStorage.getItem('ddPrivateSummaryV1')||'{}');if(!$('name').value&&typeof summary.name==='string')$('name').value=summary.name.slice(0,120)}catch{}
- const banner=document.createElement('div');banner.className='panel';banner.setAttribute('role','status');const title=document.createElement('strong');title.textContent='PIN recovery message prepared';const text=document.createElement('p');text.textContent='Review the message, enter your contact email, and select Submit to send your support ticket. Your PIN has not been reset.';const back=document.createElement('a');back.href='/pin-recovery.html';back.textContent='View recovery request';banner.append(title,text,back);$('start').before(banner);
+ try{const summary=JSON.parse(localStorage.getItem('ddPrivateSummaryV1')||'{}');if(!$('name').value&&typeof summary.name==='string')$('name').value=summary.name.slice(0,80)}catch{}
+ const banner=document.createElement('div');banner.className='panel';banner.setAttribute('role','status');const title=document.createElement('strong');title.textContent='PIN recovery message prepared';const text=document.createElement('p');text.textContent='Review the message, enter your contact email, and continue to Review before sending. Your PIN has not been reset.';const back=document.createElement('a');back.href='/pin-recovery.html';back.textContent='View recovery request';banner.append(title,text,back);$('start').before(banner);
  note('Your PIN recovery ticket is ready to review. Nothing has been sent yet.');
  $('start').scrollIntoView({behavior:'smooth',block:'start'});
 })();
