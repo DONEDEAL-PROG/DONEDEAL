@@ -242,3 +242,9 @@ html.dd-premium-mobile .dd-cart-privacy{text-align:center;color:var(--mp-muted);
  }
  html:has(#cartOverlay.open) body{overflow:hidden!important}
 }
+
+@media(max-width:767px){
+  html.dd-premium-mobile .dd-mobile-bottom-nav.dd-has-auctions{
+    grid-template-columns:repeat(6,minmax(0,1fr))!important;
+  }
+}

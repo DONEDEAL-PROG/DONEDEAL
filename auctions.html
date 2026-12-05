@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Black Elite Bidding | DONEDEAL</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/dd-mobile-app.css">
+  <link rel="stylesheet" href="/dd-auctions.css?v=elite5">
+  <script defer src="/dd-mobile-app.js"></script>
+  <script defer src="/dd-auctions.js?v=elite5"></script>
+</head>
+<body class="dd-auction-page">
+  <main id="auction-root" hidden>
+    <dialog id="bid-confirmation" class="dd-bid-dialog" aria-labelledby="bid-dialog-title" aria-describedby="bid-dialog-item">
+      <h2 id="bid-dialog-title">Confirm your bid</h2>
+      <p id="bid-dialog-item" class="dd-confirm-item"></p>
+      <dl class="dd-bid-breakdown">
+        <div class="dd-bid-total"><dt>Your bid</dt><dd id="bid-dialog-amount"></dd></div>
+        <div id="bid-dialog-limit-row" class="dd-bid-limit" hidden>
+          <dt>Private Auto Bid maximum</dt><dd id="bid-dialog-limit"></dd>
+        </div>
+      </dl>
+      <p id="bid-dialog-error" class="dd-bid-error" role="alert" hidden></p>
+      <div class="dd-bid-dialog-actions">
+        <button id="bid-dialog-cancel" type="button" autofocus>Cancel</button>
+        <button id="bid-dialog-send" class="dd-bid-primary" type="button">Confirm bid</button>
+      </div>
+    </dialog>
+    <aside id="live-bid" class="dd-live-bid" aria-hidden="true" hidden>
+      <span class="dd-live-bid-tag">Live bid</span>
+      <span class="dd-live-bid-leader">
+        <span id="live-bid-leader"></span>
+        <small id="live-bid-item"></small>
+      </span>
+      <strong id="live-bid-price"></strong>
+    </aside>
+    <aside id="bid-receipt" class="dd-bid-receipt" aria-label="Bid receipt" hidden>
+      <div class="dd-receipt-mark" aria-hidden="true">✓</div>
+      <div class="dd-receipt-content" role="status">
+        <h2>Bid accepted</h2>
+        <strong id="bid-receipt-amount"></strong>
+        <p id="bid-receipt-item"></p>
+        <p id="bid-receipt-status"></p>
+      </div>
+      <button id="bid-receipt-dismiss" type="button" aria-label="Dismiss bid receipt">×</button>
+    </aside>
+  </main>
+  <noscript><a href="/">Return home</a></noscript>
+</body>
+</html>
