@@ -130,7 +130,7 @@ html[data-dd-theme=dark] .dd-orders-table th,html[data-dd-theme=dark] .dd-orders
   margin-right:auto !important;
 }
 </style>
-<link rel="stylesheet" href="/admin/device-workflow.css?v=1">
+<link rel="stylesheet" href="/admin/device-workflow.css?v=2">
 </head><body>
 <header><div class="row space"><div><h1>Store operations</h1></div><a href="/admin/">← Product Manager</a></div></header>
 <main>
@@ -169,9 +169,7 @@ html[data-dd-theme=dark] .dd-orders-table th,html[data-dd-theme=dark] .dd-orders
   <section class="dd-workflow-step" data-device-step hidden>
     <h3 tabindex="-1">Review the device</h3>
     <p class="dd-workflow-help" id="devicePublishNote"></p>
-    <img id="newDeviceReviewPhoto" class="dd-workflow-preview" alt="Photo to publish with this device" hidden>
-    <div id="newDeviceSummary"></div>
-    <ul id="newDeviceVariants" class="dd-workflow-list"></ul>
+    <div id="newDevicePreviewReview"></div>
   </section>
   <p class="dd-workflow-notice" id="gadgetMsg" role="status"></p>
   <button type="button" id="saveGadget" hidden>Save device</button>
@@ -185,7 +183,7 @@ html[data-dd-theme=dark] .dd-orders-table th,html[data-dd-theme=dark] .dd-orders
 <div class="row"><div class="field"><label>Gadget variant</label><select id="manualSku"></select></div><div class="field"><label>Quantity</label><input id="manualQty" type="number" min="1" max="10" value="1"></div></div>
 <div class="field"><label>Notes</label><textarea id="manualNotes" rows="2"></textarea></div><button id="saveManual">Create Manual Order</button><p class="status" id="manualMsg"></p>
 </div></section></div></main>
-<script src="/admin/device-workflow.js?v=2"></script>
+<script src="/admin/device-workflow.js?v=3"></script>
 <script>
 const $=id=>document.getElementById(id);
 let orders=[],catalog=[];
@@ -300,21 +298,16 @@ const newDeviceWorkflow=ddAdminDevice.steps({
    ? publishing===variants.length&&publishing===1?'This variant will be published when you save.':publishing+' of '+variants.length+' variants will be published when you save.'
    : 'All variants will stay hidden until you activate them in Product Manager.';
   $('saveGadget').textContent=publishing?'Save and publish':'Save hidden device';
-  const reviewPhoto=$('newDeviceReviewPhoto');
-  reviewPhoto.hidden=!photoUrl;
-  if(photoUrl)reviewPhoto.src=photoUrl;
-  else reviewPhoto.removeAttribute('src');
-  ddAdminDevice.facts($('newDeviceSummary'),[
-   ['Device',[$('brand').value.trim(),$('model').value.trim()].join(' ')],
-   ['Description',$('description').value.trim()||'None'],
-   ['Condition',newDeviceProfile.read().condition||'Not specified'],
-   ['Warranty',newDeviceProfile.read().warranty_term||'Not specified'],
-   ['Shop by use',newDeviceProfile.read().uses.join(', ')||'None'],
-   ['Photo',photoInput.files[0]?.name||'None selected']
-  ]);
-  $('newDeviceVariants').replaceChildren(...variants.map(item=>el('li',
-   [item.storage,item.color].filter(Boolean).join(' / ')+' · '+money(item.price_centavos)
-   +' · '+item.stock+' in stock · '+(item.enabled?'Publish':'Hidden'))));
+  ddAdminDevice.storefrontPreview($('newDevicePreviewReview'),{
+   name:[$('brand').value.trim(),$('model').value.trim()].join(' '),
+   description:$('description').value.trim(),
+   photo:photoUrl,
+   profile:newDeviceProfile.read(),
+   variants:variants.map(item=>({
+    label:[item.storage,item.color].filter(Boolean).join(' / '),
+    price:item.price_centavos,stock:item.stock,enabled:Boolean(item.enabled)
+   }))
+  });
  }
 });
 

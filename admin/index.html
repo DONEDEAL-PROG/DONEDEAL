@@ -231,7 +231,7 @@ body>main>div:first-child a{border-radius:9px!important;padding:11px 17px!import
 }
 </style>
 
-<link rel="stylesheet" href="/admin/device-workflow.css?v=1">
+<link rel="stylesheet" href="/admin/device-workflow.css?v=2">
 </head>
 <body>
 <header><h1>DONE DEAL</h1><div class="subtitle">PRIVATE ADMIN DASHBOARD</div></header>
@@ -262,7 +262,7 @@ body>main>div:first-child a{border-radius:9px!important;padding:11px 17px!import
 </section>
 </main>
 <datalist id="ddStorageSuggestions"><option value="128GB"><option value="256GB"><option value="512GB"><option value="1TB"><option value="8GB / 128GB"><option value="8GB / 256GB"><option value="12GB / 256GB"><option value="12GB / 512GB"><option value="16GB / 1TB"></datalist>
-<script src="/admin/device-workflow.js?v=2"></script>
+<script src="/admin/device-workflow.js?v=3"></script>
 <script>
 const $ = id => document.getElementById(id);
 const money = cents => (cents / 100).toFixed(2);
@@ -754,9 +754,28 @@ function renderProduct(item) {
   photoStep.append(photoArea);
   const reviewStep=ddAdminDevice.panel('Review variant changes','Saving applies the price, quantity, and availability below.');
   const reviewDetails=document.createElement('div');
-  reviewStep.append(reviewDetails,message);
+  const storefrontReview=document.createElement('div');
+  reviewStep.append(reviewDetails,storefrontReview,message);
   const workflow=document.createElement('div');
   workflow.append(pricingStep,photoStep,reviewStep);
+  const productId=item.sku.split('::')[0];
+  function draftDevice(){
+    return {
+      name:item.name,
+      photo:preview.getAttribute('src'),
+      pendingPhoto:Boolean(objectUrl),
+      variants:allProducts.filter(variant=>variant.sku.startsWith(productId+'::')).map(variant=>{
+        const edited=variant.sku===item.sku;
+        return {
+          label:variant.variant,
+          price:edited?Math.round(Number(price.value)*100):variant.price_centavos,
+          stock:edited?Number(stock.value):Number(variant.stock),
+          enabled:Number(variant.gadget_enabled)!==0&&(edited?available.checked:Number(variant.enabled)===1)
+        };
+      })
+    };
+  }
+  const profileEditor=ddAdminDevice.profileEditor(productId,draftDevice);
   const wizard=ddAdminDevice.steps({
     container:workflow,panels:[pricingStep,photoStep,reviewStep],
     labels:['Price & stock','Photo','Review'],save,
@@ -764,12 +783,19 @@ function renderProduct(item) {
       if(index===0)return price.reportValidity()&&stock.reportValidity();
       return !upload.disabled;
     },
-    review(){
+    async review(){
       ddAdminDevice.facts(reviewDetails,[
         ['Device',item.name],['Variant',item.variant],
         ['Price',Number(price.value).toLocaleString('en-PH',{style:'currency',currency:'PHP'})],
         ['Stock',stock.value],['Available for sale',available.checked?'Yes':'No']
       ]);
+      storefrontReview.textContent='Loading storefront preview…';
+      try {
+        const details=await profileEditor.read();
+        ddAdminDevice.storefrontPreview(storefrontReview,{...draftDevice(),...details});
+      } catch {
+        storefrontReview.textContent='Storefront preview could not load. Return to Review to try again.';
+      }
     }
   });
   const advanced=document.createElement('details');
@@ -777,7 +803,7 @@ function renderProduct(item) {
   const advancedTitle=document.createElement('summary');
   advancedTitle.textContent='Advanced variant and device actions';
   advanced.append(advancedTitle,actions,renderGadgetControls(item));
-  editor.append(workflow,ddAdminDevice.profileEditor(item.sku.split('::')[0]),advanced);
+  editor.append(workflow,profileEditor.host,advanced);
   card.append(head,editor);
   $("products").append(card);
 }

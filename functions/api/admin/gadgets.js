@@ -50,7 +50,14 @@ export async function onRequestGet({request,env}) {
  if (!env.DB) return reply({error:'Database missing'},503);
  try {
   const profiles = await readGadgetProfiles(env.DB, new Set([id]));
-  return reply({profile:profiles[id] || {}});
+  let description = '';
+  try {
+   const device = await env.DB.prepare('SELECT description FROM store_products WHERE id=?').bind(id).first();
+   description = device?.description || '';
+  } catch (error) {
+   if (!/no such table:\s*store_products\b/i.test(String(error?.message || error))) throw error;
+  }
+  return reply({profile:profiles[id] || {},description});
  } catch {
   return reply({error:'Unable to load storefront details'},500);
  }
