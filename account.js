@@ -52,13 +52,67 @@ function renderHistory(){
 render();renderHistory();
 }
 (function(){
-const $=id=>document.getElementById(id),vault=window.DDPrivateVault;let started=false;
+const $=id=>document.getElementById(id),vault=window.DDPrivateVault;let started=false, customer=null, opening=false;
 const privateDialog=$('privateDialog');privateDialog.append($('forget'));const status=$('status');
-function compact(){const summary=vault.summary();const name=summary.name||'Your account';$('compactName').textContent=name;$('compactInitials').textContent=name.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();$('compactEmail').textContent=summary.email||'';$('compactNote').textContent=vault.isUnlocked()?'Private details unlocked':'Phone & address hidden';$('unlockPrivate').textContent=vault.isUnlocked()?'Details':vault.has()?'Unlock':'Set PIN'}
-async function openPrivate(){try{const storage=vault.isUnlocked()?vault.storage:await vault.prompt();if(!storage)return;if(!started){await startPrivateAccount(storage);started=true}compact();lockedHistory();privateDialog.showModal();$('closePrivate').focus()}catch(e){status.textContent=e.message}}
-$('unlockPrivate').onclick=openPrivate;$('closePrivate').onclick=()=>{privateDialog.close();compact();$('unlockPrivate').focus()};$('lockPrivate').onclick=()=>vault.lock();
+function compact(){
+ const summary=customer?vault.summary():{};
+ let cardholder='';
+ try{if(customer)cardholder=(localStorage.getItem('dd-member-name:'+customer.id)||'').trim()}catch{}
+ const name=customer?(cardholder||summary.name||'Your account'):'Guest';
+ $('compactName').textContent=name;
+ $('compactInitials').textContent=customer?name.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase():'G';
+ const email=customer&&typeof customer.email==='string'?customer.email:'';
+ const at=email.lastIndexOf('@');
+ $('compactEmail').textContent=at>0?email[0]+'•••'+email.slice(at):'';
+ $('compactNote').textContent=customer?(vault.isUnlocked()?'Private details unlocked':'Phone & address hidden'):'Sign in to access your account details.';
+ $('unlockPrivate').hidden=!customer;
+ $('unlockPrivate').textContent=vault.isUnlocked()?'Details':vault.has()?'Unlock':'Set PIN';
+ document.querySelector('.dd-privacy-premium').hidden=!customer;
+ $('ddPremiumUnlock').hidden=!customer;
+ $('ddPremiumUnlock').textContent=vault.isUnlocked()?'View private details':vault.has()?'Unlock private details':'Set up privacy PIN';
+ $('importPrivate').hidden=!customer||!vault.mayImport();
+}
+async function openPrivate(options={}){
+ if(!customer||opening)return;
+ const current=customer.id;
+ opening=true;
+ try{
+  const storage=vault.isUnlocked()?vault.storage:await vault.prompt(options);
+  if(!storage||customer?.id!==current)return;
+  if(!started){await startPrivateAccount(storage);started=true}
+  if(customer?.id!==current)return;
+  compact();lockedHistory();privateDialog.showModal();$('closePrivate').focus();
+ }catch(e){if(customer?.id===current)status.textContent=e.message}
+ finally{opening=false}
+}
+$('unlockPrivate').onclick=()=>openPrivate();
+$('ddPremiumUnlock').onclick=()=>openPrivate();
+$('importPrivate').onclick=()=>openPrivate({importing:true});
+$('closePrivate').onclick=()=>{privateDialog.close();compact();$('unlockPrivate').focus()};
+$('lockPrivate').onclick=()=>vault.lock();
+
+function paintCustomer(next){
+ const previous=customer?.id;
+ customer=next;
+ document.body.dataset.privateAccount=customer?'member':'guest';
+ if(previous&&previous!==customer?.id){
+  if(privateDialog.open)privateDialog.close();
+  for(const id of ['contactForm','addressForm']){$(id).reset();$(id).hidden=true}
+  for(const id of ['customerName','customerEmail','customerPhone','savedAddress','history'])$(id).replaceChildren();
+  document.querySelectorAll('.dd-cancel-dialog').forEach(dialog=>dialog.remove());
+  $('forget').hidden=true;
+  status.textContent='';
+ }
+ compact();
+ lockedHistory();
+ if(previous&&previous!==customer?.id)location.reload();
+}
+document.addEventListener('dd-verified-customer',event=>paintCustomer(event.detail));
+document.addEventListener('dd-member-name',()=>compact());
 function lockedHistory(){
- const orders=vault.summary().orders||[],box=$('history');box.replaceChildren();
+ const box=$('history');box.replaceChildren();
+ if(!customer){const info=document.createElement('p');info.className='muted';info.textContent='Sign in to view saved orders.';box.append(info);return}
+ const orders=vault.summary().orders||[];
  const tabs=document.createElement('div');tabs.className='dd-order-tabs';const active=el('button','','My orders'),cancelled=el('button','','Cancelled');active.type=cancelled.type='button';tabs.append(active,cancelled);box.append(tabs);const list=el('div');box.append(list);
  function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n}
  const labels={pending:'Awaiting confirmation',confirmed:'Confirmed',processing:'Processing',shipped:'Shipped',delivered:'Completed',cancelled:'Cancelled'};
@@ -72,6 +126,7 @@ function lockedHistory(){
  }
  }
  async function confirmCancellation(order,trigger){
+  if(!customer)return;
   const dialog=el('dialog','dd-cancel-dialog');dialog.setAttribute('aria-label','Confirm order cancellation');const title=el('h2','','Cancel this order?'),description=el('p','','Your reserved gadgets will be released. Would you like to continue?'),note=el('p','muted','Your 6-digit PIN is required to confirm cancellation.'),buttons=el('div','dd-dialog-actions'),yes=el('button','primary','Continue'),no=el('button','dd-keep-button','Keep my order'),error=el('p','error');error.setAttribute('role','alert');yes.type=no.type='button';buttons.append(yes,no);dialog.append(title,description,note,error,buttons);document.body.append(dialog);let busy=false;
   const close=()=>{dialog.close();dialog.remove();trigger.focus()};no.onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();if(!busy)close()});
   yes.onclick=async()=>{if(busy)return;busy=true;yes.disabled=no.disabled=true;error.textContent='';try{
@@ -84,6 +139,6 @@ function lockedHistory(){
  }
  active.onclick=()=>{history.replaceState(null,'','#orders');show(false)};cancelled.onclick=()=>{history.replaceState(null,'','#cancelled-orders');show(true)};show(location.hash==='#cancelled-orders');
 }
-compact();lockedHistory();
-document.addEventListener('dd-vault-error',e=>{status.className='error';status.textContent='Private details could not be saved: '+e.detail});
+paintCustomer(null);
+document.addEventListener('dd-vault-error',e=>{if(!customer)return;status.className='error';status.textContent='Private details could not be saved: '+e.detail});
 })();

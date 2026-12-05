@@ -1,3 +1,4 @@
+import {onRequestGet as getCustomerSession} from '../vip/session.js';
 import {json,originOK,ready,uuid,hash,profile,seal,open,validRecords,now,auditSQL,rate} from './_util.js';
 export async function onRequestPost({request,env}){
  if(!originOK(request))return json({error:'Origin not allowed'},403);
@@ -20,6 +21,19 @@ export async function onRequestPost({request,env}){
    return json({ok:true});
   }
   const p=await profile(request,env,b.profile_id);if(!p)return json({error:'No recovery backup is registered for this browser. Contact support.'},404);
+  if(b.action==='claim_legacy'){
+   if(!await rate(request,env,'claim-legacy',20,3600))return json({error:'Too many attempts. Please try later.'},429);
+   const sessionResponse=await getCustomerSession({request,env});
+   if(!sessionResponse.ok)return json({error:'Unable to verify your account.'},503);
+   const session=await sessionResponse.json();
+   const customerEmail=session.authenticated===true?String(session.customer?.email||'').trim().toLowerCase():'';
+   if(!customerEmail)return json({error:'Sign in to recover this PIN.'},401);
+   const records=await open(p.encrypted_data,env,p.id);
+   let savedEmail='';
+   try{savedEmail=String(JSON.parse(records.doneDealCheckoutDetailsV1||'{}').contact?.email||'').trim().toLowerCase()}catch{}
+   if(savedEmail!==customerEmail)return json({error:'This backup belongs to another account.'},403);
+   return json({ok:true});
+  }
   if(b.action==='request'){
    if(!await rate(request,env,'request',20,86400))return json({error:'Too many requests. Please contact support.'},429);
    const pending=await env.DB.prepare("SELECT id,status,created_at,expires_at FROM dd_pin_recovery_requests WHERE profile_id=? AND (status='pending' OR (status='approved' AND expires_at>?)) ORDER BY created_at DESC LIMIT 1").bind(p.id,now()).first();if(pending)return json({request:pending});
