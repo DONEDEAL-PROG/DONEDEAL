@@ -653,6 +653,17 @@ body:has(#app:not([hidden])) main{max-width:none;margin:0;padding:0}
     </div>
     <div data-staff-panel="cases" hidden>
       <div class="dd-section-intro"><h2>Customer Cases & Concerns</h2><p>Search and filter support tickets. Select View / Edit to reply or update a case.</p></div>
+<details class="panel" id="staffVipEmail" hidden>
+ <summary>Change VIP email</summary>
+ <form id="vip-email-change" data-endpoint="/api/staff/vip-email">
+ <label>Current VIP email<input name="current" type="email" maxlength="160" required></label>
+ <label>New VIP email<input name="next" type="email" maxlength="160" required></label>
+ <label><input name="verified" type="checkbox" required> I verified the member’s identity through Customer Support.</label>
+ <div id="vip-email-confirm" hidden><label>Code from the new email<input name="code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" disabled></label></div>
+ <button type="submit">Send code to new email</button> <button type="reset">Start over</button>
+ <p role="status"></p>
+ </form>
+</details>
 <div id="ddMessenger" class="dd-messenger"><section class="dd-messenger-list">
  <div class="dd-messenger-heading"><div><h3>Inbox</h3><p>Choose a conversation to read and reply</p></div><button id="reload" type="button" aria-label="Refresh conversations">↻</button></div>
  <div class="dd-case-controls"><label for="ddConcernFilter">Concern</label><select id="ddConcernFilter"><option value="">All concerns</option><option>Refund Request</option><option>Delivery Concern</option><option>Order Follow-up</option><option>Warranty Inquiry</option><option>General Inquiry</option><option>Affiliate Application</option><option>Store Pickup</option><option>Website Concern</option><option>Rewards Inquiry</option><option>Payment Error</option><option value="__other">Older / Other concerns</option></select><input id="ddCaseSearch" type="search" placeholder="Search customers or concerns" aria-label="Search conversations"></div>
@@ -718,8 +729,8 @@ body:has(#app:not([hidden])) main{max-width:none;margin:0;padding:0}
 </main>
 
 <!-- Existing working support system -->
-<script src="/staff/staff.js" defer></script>
-<script src="/staff/live-agent.js" defer></script>
+<script src="/staff/staff.js?v=vip-email1" defer></script>
+<script src="/staff/live-agent.js" defer></script><script src="/admin/vip-email-change.js?v=staff1" defer></script>
 <!-- Phase 4 script will be added next -->
 
 

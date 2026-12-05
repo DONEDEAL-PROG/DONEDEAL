@@ -11,7 +11,8 @@
     ['orders_edit', 'Edit customer/order details (Phase 3)'],
     ['refund_request', 'Handle refund requests (Phase 3)'],
     ['ticket_assign', 'Assign conversations'],
-    ['pin_recovery', 'Approve customer PIN recovery']
+    ['pin_recovery', 'Approve customer PIN recovery'],
+    ['vip_email_change', 'Change VIP login email']
   ];
 
   const notice = s => {

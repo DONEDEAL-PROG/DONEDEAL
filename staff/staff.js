@@ -10,7 +10,8 @@ const json=(method,data)=>({method,headers:{'Content-Type':'application/json'},b
 async function session(){
  try{me=(await api('/api/staff/me')).staff;$('login').hidden=true;$('app').hidden=false;$('staffName').textContent=me.display_name;
  $('reply').hidden=!me.permissions.includes('chat_reply');$('statusArea').hidden=!me.permissions.includes('chat_reply');
- $('assignArea').hidden=!me.permissions.includes('ticket_assign');await list();
+ $('assignArea').hidden=!me.permissions.includes('ticket_assign');
+ $('staffVipEmail').hidden=!me.permissions.includes('vip_email_change');await list();
  if(me.permissions.includes('ticket_assign'))await agents();
  }catch(e){$('login').hidden=false;$('app').hidden=true;if(e.message!=='Unauthorized')notice(e.message)}
 }
