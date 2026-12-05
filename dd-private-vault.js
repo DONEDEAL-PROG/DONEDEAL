@@ -19,6 +19,7 @@ function selectCustomer(customer,allowGuest=false){
  if(next===scope)return;
  epoch++;
  cancelPrompt?.(null);
+ if(emailResetDialog){emailResetDialog.close();emailResetDialog.remove();emailResetDialog=null;}
  clearTimeout(timer);
  active=false;key=null;data={};pending=Promise.resolve();recoveredBuffer=null;
  scope=next;
@@ -119,6 +120,7 @@ async function setup(pin){
  assertScope(revision);
  if(Object.keys(records).length)for(const name of PRIVATE)localStorage.removeItem(name);
  data=records;key=next;active=true;watch();
+ document.dispatchEvent(new Event('dd-pin-saved'));
  await syncRecovery();
  assertScope(revision);
  return storage;
@@ -216,18 +218,13 @@ async function promptPIN({allowSkip=false,purpose="details",recoveryRecords=null
  dialog.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(/^[0-9]$/.test(e.key)){e.preventDefault();enter(e.key)}else if(e.key==='Backspace'){e.preventDefault();backspace()}});
  dialog.addEventListener('cancel',e=>{e.preventDefault();if(!busy)finish(null)});
  dialog.querySelector('.dd-pin-secondary').onclick=()=>{if(!busy)finish(null)};
- const forgot=dialog.querySelector('.dd-pin-forgot');if(forgot&&importing)forgot.hidden=true;if(forgot&&!importing)forgot.onclick=()=>{
- if(busy)return;
- value=first='';paint();
- const panel=document.createElement('div');panel.className='dd-pin-support';
- const heading=document.createElement('h3');heading.textContent='Need help with your PIN?';
- const message=document.createElement('p');message.textContent='Request recovery, then contact support to verify your identity. Only authorized staff can approve a reset.';
- const link=document.createElement('a');link.className='dd-pin-primary';link.textContent='Request PIN recovery';link.href='/support.html?intent=pin-recovery';link.onclick=async event=>{event.preventDefault();link.textContent='Opening customer support…';let id;try{id=(await recoveryAPI('request')).request?.id}catch{}location.href='/support.html?intent=pin-recovery'+(id?'&recovery_ref='+encodeURIComponent(id):'')};
- const back=document.createElement('button');back.type='button';back.className='dd-pin-secondary';back.textContent='Back to PIN';
- const controls=[dialog.querySelector('.dd-pin-dots'),dialog.querySelector('.dd-pin-count'),pad,submit,dialog.querySelector('.dd-pin-secondary'),forgot];
- controls.forEach(el=>el.hidden=true);error.textContent='';
- back.onclick=()=>{panel.remove();controls.forEach(el=>el.hidden=false);pad.querySelector('button').focus()};
- panel.append(heading,message,link,back);form.append(panel);back.focus();
+ const forgot=dialog.querySelector('.dd-pin-forgot');
+ if(forgot&&importing)forgot.hidden=true;
+ if(forgot&&!importing)forgot.onclick=()=>{
+  if(busy)return;
+  finish(null);
+  if(scope?.startsWith('member:'))openEmailReset();
+  else location.href='/account.html';
  };
  form.onsubmit=async e=>{
   e.preventDefault();if(busy||value.length!==6)return;
@@ -267,7 +264,7 @@ async function recoverLegacyProfile(){
 }
 async function recoveryAPI(action,extra={},credential){
  let d=credential||device(action==='backup');
- if(!d&&['request','status','redeem'].includes(action))d=await recoverLegacyProfile();if(!d)throw Error('No recovery backup is registered on this browser. Contact support.');const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);let response;try{response=await fetch('/api/pin-recovery/customer',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+d.secret},body:JSON.stringify({action,profile_id:d.id,...extra}),cache:'no-store',signal:controller.signal})}finally{clearTimeout(timeout)}let body;try{body=await response.json()}catch{throw Error('PIN recovery is unavailable. Please contact support.')}if(!response.ok)throw Error(body.error||'PIN recovery failed.');return body}
+ if(!d&&['request','status','redeem','email_request','email_verify','checkout_details'].includes(action))d=await recoverLegacyProfile();if(!d)throw Error('No recovery backup is registered on this browser. Contact support.');const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);let response;try{response=await fetch('/api/pin-recovery/customer',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+d.secret},body:JSON.stringify({action,profile_id:d.id,...extra}),cache:'no-store',signal:controller.signal})}finally{clearTimeout(timeout)}let body;try{body=await response.json()}catch{throw Error('PIN recovery is unavailable. Please contact support.')}if(!response.ok)throw Error(body.error||'PIN recovery failed.');return body}
 async function syncRecovery(){
  if(!active)return;
  const revision=epoch;
@@ -301,8 +298,79 @@ async function recover(requestId,code){
  if(result)recoveredBuffer=null;
  return !!result;
 }
+async function checkoutDetails(){
+ await verifyScope();
+ if(!scope?.startsWith('member:'))return null;
+ const revision=epoch;
+ const result=await recoveryAPI('checkout_details');
+ assertScope(revision);
+ return result.details;
+}
+
+let emailResetDialog=null;
+function openEmailReset(){
+ if(emailResetDialog||!scope?.startsWith('member:'))return;
+ const dialog=document.createElement('dialog');
+ emailResetDialog=dialog;
+ const revision=epoch;
+ dialog.className='dd-pin-dialog';
+ dialog.setAttribute('aria-labelledby','dd-email-reset-title');
+ dialog.innerHTML='<form><h2 id="dd-email-reset-title">Reset your PIN</h2><p>We’ll send a six-digit code to your verified email.</p><label for="dd-pin-email-code" hidden>Email verification code</label><input id="dd-pin-email-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" hidden disabled><p role="status"></p><button class="dd-pin-primary" type="submit">Send email code</button> <button class="dd-pin-secondary" type="button">Cancel</button></form>';
+ const form=dialog.querySelector('form'),code=form.querySelector('input'),status=form.querySelector('[role=status]');
+ const button=form.querySelector('[type=submit]');
+ let challenge=null,busy=false;
+ function close(){
+  if(emailResetDialog!==dialog)return;
+  emailResetDialog=null;
+  dialog.close();dialog.remove();
+ }
+ form.querySelector('[type=button]').onclick=close;
+ dialog.addEventListener('cancel',event=>{event.preventDefault();close()});
+ form.onsubmit=async event=>{
+  event.preventDefault();
+  if(busy)return;
+  busy=button.disabled=true;
+  status.textContent='';
+  try{
+   await verifyScope();
+   assertScope(revision);
+   if(!challenge){
+    const result=await recoveryAPI('email_request');
+    assertScope(revision);
+    if(emailResetDialog!==dialog)return;
+    challenge=result.challenge;
+    code.hidden=code.disabled=false;
+    code.required=true;
+    form.querySelector('label').hidden=false;
+    button.textContent='Verify code';
+    status.textContent='Code sent. Check your email.';
+    code.focus();
+    return;
+   }
+   const result=await recoveryAPI('email_verify',{challenge,code:code.value.trim()});
+   assertScope(revision);
+   if(emailResetDialog!==dialog)return;
+   close();
+   const saved=await promptPIN({recoveryRecords:result.records});
+   if(saved&&revision===epoch)location.reload();
+  }catch(error){if(emailResetDialog===dialog)status.textContent=error.message}
+  finally{busy=button.disabled=false}
+ };
+ document.body.append(dialog);
+ dialog.showModal();
+}
+function paintResetButton(){
+ const button=document.getElementById('ddEmailResetPin');
+ if(!button)return;
+ button.hidden=!scope?.startsWith('member:')||!(has()||mayImport());
+ button.onclick=openEmailReset;
+}
+document.addEventListener('dd-verified-customer',paintResetButton);
+document.addEventListener('dd-pin-saved',paintResetButton);
+
 window.DDPrivateVault={
- storage,has,summary,init,selectCustomer,mayImport,
+ storage,has,summary,init,selectCustomer,mayImport,checkoutDetails,
+ hasMemberScope:()=>scope?.startsWith('member:')===true,
  prompt:options=>promptPIN({allowSkip:options?.allowSkip,purpose:options?.purpose,importing:options?.importing}),
  lock,flush:()=>pending,isUnlocked:()=>active,
  recoveryRequest:async()=>{await verifyScope();return recoveryAPI('request')},

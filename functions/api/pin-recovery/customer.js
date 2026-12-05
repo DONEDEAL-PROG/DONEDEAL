@@ -1,5 +1,6 @@
-import {onRequestGet as getCustomerSession} from '../vip/session.js';
-import {json,originOK,ready,uuid,hash,profile,seal,open,validRecords,now,auditSQL,rate} from './_util.js';
+import {onRequestGet as getCustomerSession, token as sessionToken} from '../vip/session.js';
+import {emailReset} from './_email-reset.js';
+import {json,originOK,ready,uuid,hash,profile,seal,openProfile,ownsProfile,validRecords,now,auditSQL,rate} from './_util.js';
 export async function onRequestPost({request,env}){
  if(!originOK(request))return json({error:'Origin not allowed'},403);
  if(!ready(env))return json({error:'PIN recovery is not configured yet. Please contact customer support.'},503);
@@ -11,28 +12,38 @@ export async function onRequestPost({request,env}){
    if(!await rate(request,env,'backup',240,3600))return json({error:'Too many backup attempts. Please try later.'},429);
    if(!uuid(b.profile_id)||!validRecords(b.records))return json({error:'Invalid recovery backup'},400);
    const secret=(request.headers.get('Authorization')||'').replace(/^Bearer /,'');if(!/^[a-f0-9]{64}$/.test(secret))return json({error:'Invalid browser credential'},401);
-   const existing=await env.DB.prepare('SELECT id,device_hash FROM dd_pin_profiles WHERE id=?').bind(b.profile_id).first(),digest=await hash(secret);
+   const existing=await env.DB.prepare('SELECT id,device_hash,encrypted_data FROM dd_pin_profiles WHERE id=?').bind(b.profile_id).first(),digest=await hash(secret);
    if(existing&&existing.device_hash!==digest)return json({error:'Browser credential mismatch'},403);
    // Freeze backups while recovery is pending/approved, so a forgotten-PIN backup cannot be overwritten.
    if(existing){const pending=await env.DB.prepare("SELECT id FROM dd_pin_recovery_requests WHERE profile_id=? AND (status='pending' OR (status='approved' AND expires_at>?)) LIMIT 1").bind(b.profile_id,now()).first();if(pending)return json({ok:true,frozen:true})}
    if(!existing&&!await rate(request,env,'registration',10,86400))return json({error:'Too many recovery registrations. Please contact support.'},429);
-   const encrypted=await seal(b.records,env,b.profile_id);
+   const sessionResponse=await getCustomerSession({request,env});
+   if(!sessionResponse.ok)return json({error:'Unable to verify your account.'},503);
+   const session=await sessionResponse.json();
+   const customer=session.authenticated===true?session.customer:null;
+   const saved=existing?await openProfile(existing.encrypted_data,env,b.profile_id):null;
+   if(saved?.owner&&!ownsProfile(saved,customer))return json({error:'This backup belongs to another account.'},403);
+   const owner=customer&&(!saved||ownsProfile(saved,customer))?customer.id:null;
+   const encrypted=await seal(b.records,env,b.profile_id,owner);
    const result=await env.DB.prepare('INSERT INTO dd_pin_profiles(id,device_hash,encrypted_data,created_at,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET encrypted_data=excluded.encrypted_data,updated_at=excluded.updated_at WHERE device_hash=excluded.device_hash').bind(b.profile_id,digest,encrypted,now(),now()).run();if(!result.meta?.changes)return json({error:'Backup could not be authorized'},403);
    return json({ok:true});
   }
   const p=await profile(request,env,b.profile_id);if(!p)return json({error:'No recovery backup is registered for this browser. Contact support.'},404);
-  if(b.action==='claim_legacy'){
-   if(!await rate(request,env,'claim-legacy',20,3600))return json({error:'Too many attempts. Please try later.'},429);
+  const memberAction=['claim_legacy','checkout_details','email_request','email_verify'].includes(b.action);
+  const saved=await openProfile(p.encrypted_data,env,p.id);
+  if(memberAction||saved.owner){
    const sessionResponse=await getCustomerSession({request,env});
    if(!sessionResponse.ok)return json({error:'Unable to verify your account.'},503);
    const session=await sessionResponse.json();
-   const customerEmail=session.authenticated===true?String(session.customer?.email||'').trim().toLowerCase():'';
-   if(!customerEmail)return json({error:'Sign in to recover this PIN.'},401);
-   const records=await open(p.encrypted_data,env,p.id);
-   let savedEmail='';
-   try{savedEmail=String(JSON.parse(records.doneDealCheckoutDetailsV1||'{}').contact?.email||'').trim().toLowerCase()}catch{}
-   if(savedEmail!==customerEmail)return json({error:'This backup belongs to another account.'},403);
-   return json({ok:true});
+   const customer=session.authenticated===true?session.customer:null;
+   if(!customer)return json({error:'Sign in to use your saved details.'},401);
+   if(!ownsProfile(saved,customer))return json({error:'These saved details could not be verified for your account.'},403);
+   if(memberAction){
+    if(!await rate(request,env,b.action,60,3600))return json({error:'Try again later.'},429);
+    if(b.action==='claim_legacy')return json({ok:true});
+    if(b.action==='checkout_details')return json({details:saved.records.doneDealCheckoutDetailsV1||null});
+    return emailReset(request,env,b,customer,sessionToken(request),p.id,saved.records);
+   }
   }
   if(b.action==='request'){
    if(!await rate(request,env,'request',20,86400))return json({error:'Too many requests. Please contact support.'},429);
@@ -45,7 +56,7 @@ export async function onRequestPost({request,env}){
    if(!await rate(request,env,'redeem',60,3600))return json({error:'Too many recovery attempts. Please try later.'},429);
    if(!uuid(b.request_id))return json({error:'Invalid recovery request.'},400);
    const row=await env.DB.prepare('SELECT * FROM dd_pin_recovery_requests WHERE id=? AND profile_id=?').bind(b.request_id,p.id).first();if(!row||row.status!=='approved'||row.expires_at<=now()||row.attempts>=5)return json({error:'This recovery approval is unavailable or expired. Ask support to review your request again.'},409);
-   const records=await open(p.encrypted_data,env,p.id);
+   const records=saved.records;
    // RETURNING prevents simultaneous requests from redeeming the same approval twice.
    const used=await env.DB.prepare("UPDATE dd_pin_recovery_requests SET status='used',used_at=?,code_hash=NULL WHERE id=? AND profile_id=? AND status='approved' AND expires_at>? AND attempts<5 RETURNING id").bind(now(),row.id,p.id,now()).first();if(!used)return json({error:'This code has already been used or expired.'},409);
    return json({ok:true,records});

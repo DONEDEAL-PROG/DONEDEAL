@@ -22,7 +22,7 @@ function showAddress(){summary($('addressSummary'),[$('name').value,$('address')
 function editContact(){ $('contactFields').hidden=false;$('contactSummary').hidden=true;$('editContact').hidden=true;$('name').focus() }
 function editAddress(clear=false){$('addressFields').hidden=false;$('addressSummary').hidden=true;$('editAddress').hidden=true;$('differentAddress').hidden=true;if(clear)addressKeys.forEach(k=>$(k).value='');$('address').focus()}
 function updateFulfillment(){const delivery=fulfillment()==='delivery';$('deliverySection').hidden=!delivery;$('pickupNote').hidden=delivery;addressKeys.forEach(k=>{$(k).required=delivery;$(k).disabled=!delivery});$('feeLabel').textContent=delivery?'Delivery fee':'Pickup';$('feeValue').textContent=delivery?'To be confirmed':'To be arranged';$('shippingNote').textContent=delivery?'Shipping is not included. Our team will confirm the delivery fee before dispatch.':'Pickup time and location will be confirmed by our team.';$('paymentMethod').options[0].textContent=delivery?'Cash on delivery':'Pay at pickup'}
-function restoreDetails(){try{const value=JSON.parse(vaultStorage.getItem(savedKey)||'null');if(!validSaved(value))return;saved=value;contactKeys.forEach(k=>$(k).value=value.contact[k]);if(addressValid(value.address)){addressKeys.forEach(k=>$(k).value=value.address[k]);showAddress()}if(['pickup','delivery'].includes(value.fulfillment))document.querySelector(`input[name="fulfillment"][value="${value.fulfillment}"]`).checked=true;$('paymentMethod').value='cod';$('remember').checked=true;$('forget').hidden=false;showContact();$('welcome').textContent='Your details are ready. Review your order below.'}catch{}}
+function restoreDetails(raw=vaultStorage.getItem(savedKey),unlocked=true){try{const value=JSON.parse(raw||'null');if(!validSaved(value))return false;saved=value;contactKeys.forEach(k=>$(k).value=value.contact[k]);if(addressValid(value.address)){addressKeys.forEach(k=>$(k).value=value.address[k]);showAddress()}if(['pickup','delivery'].includes(value.fulfillment))document.querySelector(`input[name="fulfillment"][value="${value.fulfillment}"]`).checked=true;$('paymentMethod').value='cod';$('remember').checked=unlocked;$('forget').hidden=!unlocked;showContact();$('welcome').textContent='Your details are ready. Review your order below.';return true}catch{return false}}
 function saveDetails(){if(!$('remember').checked)return;const address=fields(addressKeys);const value={version:1,contact:fields(contactKeys),address:addressValid(address)?address:(saved?.address||null),fulfillment:fulfillment(),payment:$('paymentMethod').value};try{vaultStorage.setItem(savedKey,JSON.stringify(value));saved=value;$('saveStatus').textContent='Your details are saved on this browser and device.';$('forget').hidden=false}catch{$('saveStatus').textContent='This browser could not save your details. Your order can still be placed.'}}
 function forgetDetails(){try{vaultStorage.removeItem(savedKey)}catch{$('saveStatus').textContent='Unable to remove saved details. Please clear this site’s browser data.';return}saved=null;$('remember').checked=false;$('forget').hidden=true;$('saveStatus').textContent='Saved details removed from this browser.'}
 let appliedVoucher=null,voucherPending=false,voucherVersion=0;
@@ -77,11 +77,30 @@ function applyTheme(theme){document.documentElement.dataset.theme=theme;document
 try{applyTheme(vaultStorage.getItem('dd_store_theme_v1')==='light'?'light':'dark')}catch{applyTheme('dark')}
 $('theme').onclick=()=>{const theme=document.documentElement.dataset.theme==='light'?'dark':'light';applyTheme(theme);try{vaultStorage.setItem('dd_store_theme_v1',theme)}catch{}};
 // Saved details are only decrypted after an explicit customer choice.
-if(window.DDPrivateVault.has()){
+if(window.DDPrivateVault.has()||window.DDPrivateVault.mayImport()){
  const useSaved=document.createElement('button');useSaved.type='button';useSaved.className='secondary-action';useSaved.id='useDefaultDetails';useSaved.textContent='Use my default information';
  const hint=document.createElement('p');hint.className='muted';hint.textContent='Enter details below, or unlock your saved contact and delivery information.';
  $('checkoutForm').prepend(useSaved,hint);
- useSaved.onclick=async()=>{useSaved.disabled=true;try{const ok=await DDPrivateVault.prompt();if(!ok)return;restoreDetails();updateFulfillment();refresh();useSaved.textContent=saved?'Default information applied':'No default information saved';}catch(error){$('status').textContent=error.message}finally{useSaved.disabled=false}};
+ useSaved.onclick=async()=>{
+  useSaved.disabled=true;
+  try{
+   const vault=window.DDPrivateVault;
+   if(vault.hasMemberScope()){
+    const details=await vault.checkoutDetails();
+    if(restoreDetails(details,false)){
+     updateFulfillment();refresh();
+     useSaved.textContent='Default information applied';
+     return;
+    }
+    $('status').textContent='No saved information is available for this account.';
+    return;
+   }
+   if(!await vault.prompt())return;
+   if(restoreDetails()){updateFulfillment();refresh();useSaved.textContent='Default information applied'}
+   else $('status').textContent='No default information saved.';
+  }catch(error){$('status').textContent=error.message}
+  finally{useSaved.disabled=false}
+ };
 }
 updateFulfillment();refresh();
 async function loadCatalog(){try{const r=await fetch('/api/catalog',{cache:'no-store'});if(!r.ok)throw Error('Catalog unavailable');const d=await r.json();for(const p of d.products||[])catalog.set(p.sku,p);catalogLoaded=true;if(!submitting&&!completed)renderCart()}catch{ /* Quote and order APIs remain authoritative if the photo catalog fails. */ }}

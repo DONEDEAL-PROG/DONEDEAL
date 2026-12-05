@@ -4,9 +4,9 @@ const enc=new TextEncoder();
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
 const random=()=>hex(crypto.getRandomValues(new Uint8Array(32)));
 const hash=async s=>hex(await crypto.subtle.digest('SHA-256',enc.encode(s)));
-async function mac(secret,s){const k=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);return hex(await crypto.subtle.sign('HMAC',k,enc.encode(s)))}
+export async function mac(secret,s){const k=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);return hex(await crypto.subtle.sign('HMAC',k,enc.encode(s)))}
 const reply=(data,status=200,headers={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store',...headers}});
-async function limit(db,bucket,window,max){const r=await db.prepare('INSERT INTO dd_customer_auth_limits(bucket,window_start,attempts) VALUES(?,?,1) ON CONFLICT(bucket,window_start) DO UPDATE SET attempts=attempts+1 WHERE attempts<? RETURNING attempts').bind(bucket,window,max).first();return !!r}
+export async function limit(db,bucket,window,max){const r=await db.prepare('INSERT INTO dd_customer_auth_limits(bucket,window_start,attempts) VALUES(?,?,1) ON CONFLICT(bucket,window_start) DO UPDATE SET attempts=attempts+1 WHERE attempts<? RETURNING attempts').bind(bucket,window,max).first();return !!r}
 export async function onRequestPost({request,env}){
  if(request.headers.get('Origin')!==new URL(request.url).origin)return reply({error:'Forbidden'},403);
  if(!vipEnabled(request,env)&&!auctionPreview(request,env))return reply({error:'VIP login coming soon'},503);
