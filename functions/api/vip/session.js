@@ -1,7 +1,7 @@
 const cookieName='__Host-dd_customer';
 const enc=new TextEncoder();
 const reply=(data,status=200,headers={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store',...headers}});
-function token(req){const values=(req.headers.get('Cookie')||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith(cookieName+'='));if(values.length!==1)return null;const v=values[0].slice(cookieName.length+1);return /^[a-f0-9]{64}$/.test(v)?v:null}
+export function token(req){const values=(req.headers.get('Cookie')||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith(cookieName+'='));if(values.length!==1)return null;const v=values[0].slice(cookieName.length+1);return /^[a-f0-9]{64}$/.test(v)?v:null}
 async function hash(v){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(v))),b=>b.toString(16).padStart(2,'0')).join('')}
 export async function onRequestGet({request,env}){
  try{const v=token(request);if(!v)return reply({authenticated:false});
