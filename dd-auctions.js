@@ -9,6 +9,14 @@
   let renderedData;
   let updating = false;
   let saving = false;
+  const get = id => document.getElementById(id);
+  const dialog = get('bid-confirmation');
+  const dialogSend = get('bid-dialog-send');
+  const dialogCancel = get('bid-dialog-cancel');
+  const dialogError = get('bid-dialog-error');
+  const receipt = get('bid-receipt');
+  let pendingBid;
+  let receiptTimer;
 
   function add(parent, tag, value = '') {
     const element = document.createElement(tag);
@@ -28,6 +36,7 @@
   notice.setAttribute('role', 'status');
   const content = add(root, 'section');
   content.className = 'dd-auction-content';
+  root.append(dialog, receipt);
   for (const name of ['Live', 'My Bids', 'Watchlist', 'Won Auctions', 'History', 'Notifications']) {
     const button = add(tabs, 'button', name);
     button.onclick = () => {
@@ -61,7 +70,8 @@
       if (!response.ok) throw Error('Unable to load auctions. Retrying…');
       data = await response.json();
       clockOffset = data.server_time - Date.now() / 1000;
-      if (!content.contains(document.activeElement) || !document.activeElement.matches('input')) {
+      const editing = content.contains(document.activeElement) && document.activeElement.matches('input');
+      if (!dialog.open && !editing) {
         render();
       } else {
         for (const timer of content.querySelectorAll('[data-end]')) {
@@ -95,15 +105,19 @@
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body)
       });
-      const result = await response.json();
-      if (!response.ok) throw Error(result.error || 'Unable to save.');
-      notice.textContent = body.action === 'bid'
-        ? (result.leading ? 'Bid accepted. You’re leading.' : 'Bid accepted. Another bidder is leading.')
-        : '';
-      document.activeElement?.blur();
-      return true;
+      const result = await response.json().catch(() => null);
+      if (!response.ok && result?.error) throw Error(result.error);
+      if (body.action === 'bid' && (!response.ok || result?.accepted !== true)) {
+        throw new TypeError('Unconfirmed bid result');
+      }
+      if (!response.ok) throw Error('Unable to save.');
+      notice.textContent = '';
+      if (body.action !== 'bid') document.activeElement?.blur();
+      return result;
     } catch (error) {
-      notice.textContent = error.message;
+      if (body.action === 'bid' && dialog.open) {
+        showBidError(error instanceof TypeError ? 'Couldn’t verify the result. Check My Bids before trying again.' : error.message);
+      } else notice.textContent = error.message;
     } finally {
       saving = false;
       tick();
@@ -213,27 +227,100 @@
       event.preventDefault();
       const amount = Math.round(Number(bid.value) * 100);
       const limit = maximum.value ? Math.round(Number(maximum.value) * 100) : amount;
-      const current = data.auctions.find(item => item.id === auction.id);
-      if (!current || current.ends_at <= Date.now() / 1000 + clockOffset) {
-        notice.textContent = 'This auction has closed.';
-        return;
-      }
-      if (!Number.isSafeInteger(amount) || amount < minimumBid(current)) {
-        notice.textContent = 'Enter at least ' + money(minimumBid(current)) + ' to place a bid.';
-        return;
-      }
-      if (limit < amount) {
-        notice.textContent = 'Your Auto Bid maximum must cover your bid.';
-        return;
-      }
-      if (!confirm('Confirm your bid of ' + money(amount)
-        + (limit > amount ? ' with a private maximum of ' + money(limit) : '') + '?')) return;
-      submit({
+      const bidRequest = {
         action: 'bid', auction_id: auction.id, amount_centavos: amount,
         maximum_centavos: limit, confirmed: true
-      });
+      };
+      const error = validateBid(bidRequest);
+      if (error) {
+        notice.textContent = error;
+        return;
+      }
+      openBidDialog(bidRequest, auction.title, bid);
     };
   }
+
+  function validateBid(body) {
+    const current = data.auctions.find(item => item.id === body.auction_id);
+    if (!current || current.ends_at <= Date.now() / 1000 + clockOffset) return 'This auction has closed.';
+    if (!Number.isSafeInteger(body.amount_centavos) || body.amount_centavos < minimumBid(current)) {
+      return 'Enter at least ' + money(minimumBid(current)) + ' to place a bid.';
+    }
+    if (!Number.isSafeInteger(body.maximum_centavos) || body.maximum_centavos < body.amount_centavos) {
+      return 'Your Auto Bid maximum must cover your bid.';
+    }
+    return '';
+  }
+
+  function showBidError(message) {
+    dialogError.textContent = message;
+    dialogError.hidden = !message;
+  }
+
+  function closeReceipt() {
+    clearTimeout(receiptTimer);
+    receipt.hidden = true;
+  }
+
+  function showReceipt({ body, title }, result) {
+    closeReceipt();
+    get('bid-receipt-amount').textContent = money(body.amount_centavos);
+    get('bid-receipt-item').textContent = title;
+    get('bid-receipt-status').textContent = result.leading ? 'You’re leading' : 'Another bidder is leading';
+    receipt.classList.toggle('dd-receipt-leading', Boolean(result.leading));
+    receipt.hidden = false;
+    receiptTimer = setTimeout(closeReceipt, 12000);
+  }
+
+  function openBidDialog(body, title, input) {
+    closeReceipt();
+    notice.textContent = '';
+    pendingBid = { body, title, input };
+    dialog.returnValue = '';
+    get('bid-dialog-item').textContent = title;
+    get('bid-dialog-amount').textContent = money(body.amount_centavos);
+    get('bid-dialog-limit-row').hidden = body.maximum_centavos === body.amount_centavos;
+    get('bid-dialog-limit').textContent = money(body.maximum_centavos);
+    showBidError('');
+    dialog.showModal();
+  }
+
+  get('bid-receipt-dismiss').onclick = closeReceipt;
+  dialogCancel.onclick = () => dialog.close('cancelled');
+  dialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    if (!saving) dialog.close('cancelled');
+  });
+  dialog.addEventListener('close', () => {
+    const previous = pendingBid;
+    pendingBid = null;
+    if (dialog.returnValue === 'cancelled' && previous?.input.isConnected) {
+      previous.input.focus({ preventScroll: true });
+    } else {
+      render();
+    }
+  });
+  dialogSend.onclick = async () => {
+    if (!pendingBid || saving) return;
+    const bid = pendingBid;
+    const error = validateBid(bid.body);
+    if (error) {
+      showBidError(error);
+      return;
+    }
+    showBidError('');
+    dialogSend.disabled = dialogCancel.disabled = true;
+    dialogSend.textContent = 'Placing bid…';
+    try {
+      const result = await submit(bid.body);
+      if (!result) return;
+      dialog.close('accepted');
+      showReceipt(bid, result);
+    } finally {
+      dialogSend.disabled = dialogCancel.disabled = false;
+      dialogSend.textContent = 'Confirm bid';
+    }
+  };
 
   function render() {
     if (!data) return;

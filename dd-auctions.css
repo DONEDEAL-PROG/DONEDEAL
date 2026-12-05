@@ -1,6 +1,7 @@
 :is(html, html.dd-premium-mobile) body.dd-auction-page {
   margin: 0;
   min-height: 100vh;
+  padding-bottom: 0 !important;
   background:
     radial-gradient(ellipse at 84% 6%, #351525 0%, transparent 35rem),
     linear-gradient(155deg, #120e15 0%, #0c0b0f 56%, #160e16 100%) !important;
@@ -294,4 +295,138 @@ html.dd-premium-mobile .dd-auction-page #auction-root {
 
 @media (prefers-reduced-motion: reduce) {
   #auction-root .dd-winner-crown { animation: none; }
+}
+
+#auction-root .dd-bid-dialog {
+  box-sizing: border-box;
+  width: min(calc(100% - 1.5rem), 29rem);
+  max-height: calc(100% - 2rem);
+  padding: clamp(1.2rem, 4vw, 2rem);
+  border: 1px solid #a2738b;
+  border-radius: 1.25rem;
+  color: var(--elite-ink);
+  background: radial-gradient(ellipse at 85% 0%, #4b293c, #211720 58%, #151116);
+  box-shadow: inset 0 1px #ffdfeb42, 0 1.5rem 6rem #000a;
+}
+
+#auction-root .dd-bid-dialog::backdrop {
+  background: #0b080cbd;
+  backdrop-filter: blur(6px);
+}
+
+#auction-root .dd-bid-dialog[open] { animation: dd-bid-appear .2s ease-out both; }
+#auction-root .dd-bid-dialog .dd-confirm-item {
+  margin: .35rem 0 1.15rem;
+  color: var(--elite-muted);
+  overflow-wrap: anywhere;
+}
+
+#auction-root .dd-bid-breakdown { margin: 0; }
+#auction-root .dd-bid-breakdown dd { margin: 0; }
+#auction-root .dd-bid-total {
+  border: 1px solid #866176;
+  border-radius: .85rem;
+  padding: .85rem 1rem;
+  background: linear-gradient(130deg, #4a2a3f, #251823);
+}
+
+#auction-root .dd-bid-total dt {
+  font-size: .8rem;
+  color: var(--elite-gold);
+  font-weight: 650;
+}
+
+#auction-root .dd-bid-total dd {
+  margin-top: .1rem;
+  font: 400 clamp(2.1rem, 9vw, 3.35rem)/1.1 var(--elite-serif);
+  font-variant-numeric: tabular-nums;
+  color: #ffd2e4;
+}
+
+#auction-root .dd-bid-limit {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .3rem 1rem;
+  margin-top: .8rem;
+  font-size: .85rem;
+  color: var(--elite-muted);
+}
+
+#auction-root .dd-bid-limit[hidden],
+#auction-root .dd-bid-receipt[hidden] { display: none; }
+#auction-root .dd-bid-limit dd { color: var(--elite-ink); }
+#auction-root .dd-bid-error { margin-top: .65rem; color: #ffc0c5; font-size: .85rem; }
+#auction-root .dd-bid-dialog-actions {
+  display: grid;
+  grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr);
+  gap: .65rem;
+  margin-top: 1.1rem;
+}
+
+#auction-root .dd-bid-primary {
+  border-color: #ffcddd;
+  background: linear-gradient(140deg, #ffe2ed, #f6a8c9 60%, #e88ab4);
+  box-shadow: inset 0 1px #fff8, 0 .4rem 1.25rem #ba48703b;
+  color: #23101b;
+  font-weight: 750;
+}
+
+#auction-root .dd-bid-receipt {
+  box-sizing: border-box;
+  position: fixed;
+  z-index: 10001;
+  right: max(1rem, calc((100vw - 72rem) / 2));
+  bottom: max(1.5rem, env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: .65rem;
+  width: min(calc(100% - 2rem), 25rem);
+  padding: 1rem;
+  border: 1px solid #815a71;
+  border-radius: 1rem;
+  background: linear-gradient(135deg, #422637, #211720 74%);
+  box-shadow: inset 0 1px #ffd1e744, 0 1rem 3rem #000a;
+  animation: dd-bid-appear .25s ease-out both;
+}
+
+#auction-root .dd-receipt-mark {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 1px solid #aa8471;
+  border-radius: 50%;
+  background: #36252a;
+  color: var(--elite-gold);
+}
+
+#auction-root .dd-bid-receipt h2 { font-size: 1.3rem; }
+#auction-root .dd-bid-receipt strong {
+  display: block;
+  margin: .1rem 0;
+  color: #ffd2e4;
+  font: 400 1.65rem/1.15 var(--elite-serif);
+  overflow-wrap: anywhere;
+}
+#auction-root .dd-bid-receipt p { color: var(--elite-muted); font-size: .82rem; overflow-wrap: anywhere; }
+#auction-root .dd-bid-receipt #bid-receipt-status { margin-top: .2rem; color: var(--elite-ink); font-weight: 700; }
+#auction-root .dd-receipt-leading #bid-receipt-status { color: var(--elite-gold); }
+#auction-root .dd-bid-receipt button { min-height: 2.25rem; min-width: 2.25rem; padding: .15rem .4rem; }
+
+@keyframes dd-bid-appear {
+  from { opacity: 0; transform: translateY(.45rem); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 47.999rem) {
+  #auction-root .dd-bid-receipt {
+    right: 1rem;
+    bottom: calc(5.2rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #auction-root .dd-bid-dialog[open], #auction-root .dd-bid-receipt { animation: none; }
 }
