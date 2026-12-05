@@ -29,18 +29,88 @@
     return element;
   }
 
-  const title = add(root, 'h1');
+  const welcome = get('auction-welcome');
+  const welcomeStart = get('auction-welcome-start');
+  const room = add(root, 'div');
+  let welcomeShown = false;
+  let rulesOpen = false;
+  const title = add(room, 'h1');
+  title.tabIndex = -1;
   add(title, 'span', 'Black Elite');
-  title.append(' Bidding');
-  const tabs = add(root, 'nav');
+  title.append(' Auction');
+  const tabs = add(room, 'nav');
   tabs.className = 'dd-auction-tabs';
   tabs.setAttribute('aria-label', 'Auction sections');
-  const notice = add(root, 'p');
+  const notice = add(room, 'p');
   notice.className = 'dd-auction-notice';
   notice.setAttribute('role', 'status');
-  const content = add(root, 'section');
+  const content = add(room, 'section');
   content.className = 'dd-auction-content';
   root.append(dialog, receipt, broadcast);
+
+  function showWelcome() {
+    if (welcomeShown) return;
+    welcomeShown = true;
+    room.inert = true;
+    room.classList.add('dd-auction-room-muted');
+    welcome.hidden = false;
+    welcomeStart.focus({preventScroll:true});
+  }
+
+  function dismissWelcome() {
+    if (welcome.hidden) return;
+    welcome.hidden = true;
+    room.inert = false;
+    room.classList.remove('dd-auction-room-muted');
+    title.focus({preventScroll:true});
+  }
+
+  welcomeStart.addEventListener('click', dismissWelcome);
+  get('auction-welcome-close').addEventListener('click', dismissWelcome);
+  welcome.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    dismissWelcome();
+  });
+
+  function renderEmpty() {
+    const [heading, copy, symbol] = {
+      Live: ['No auctions scheduled', 'Live and scheduled auctions will appear here.', ''],
+      'My Bids': ['No bids yet', 'When you place a bid, you can track its status here.', '↗'],
+      Watchlist: ['Your watchlist is empty', 'Save an auction to keep it here for easy access.', '♡'],
+      'Won Auctions': ['No auction wins yet', 'Auctions you win and their payment details will appear here.', '♕'],
+      History: ['No completed auctions yet', 'Closed auctions will appear here.', '◷'],
+      Notifications: ['No auction notifications yet', 'Auction wins and outbid alerts will appear here.', '◇']
+    }[tab];
+    const card = add(content, 'section');
+    card.className = 'dd-auction-empty';
+    const mark = add(card, 'span', symbol);
+    mark.className = 'dd-auction-empty-mark';
+    mark.setAttribute('aria-hidden', 'true');
+    if (tab === 'Live') {
+      mark.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="m14 3 7 7-4 4-7-7zM10 7l-4 4 7 7 4-4M12 12 3 21M14 21h8"/></svg>';
+    }
+    add(card, 'h2', heading);
+    add(card, 'p', copy);
+    if (tab === 'Live') {
+      const guide = add(card, 'details');
+      guide.className = 'dd-auction-guide';
+      guide.open = rulesOpen;
+      guide.addEventListener('toggle', () => { rulesOpen = guide.open; });
+      add(guide, 'summary', 'How bidding works');
+      const steps = add(guide, 'ol');
+      add(steps, 'li', 'Open a live auction to see the current price and minimum bid.');
+      add(steps, 'li', 'Review your amount and confirm your bid. Track its status in My Bids.');
+      add(steps, 'li', 'If you win, check Won Auctions for the payment deadline and next steps.');
+    } else {
+      const live = add(card, 'button', 'View live auctions');
+      live.onclick = () => {
+        tab = 'Live';
+        render();
+        tabs.firstElementChild.focus({preventScroll:true});
+      };
+    }
+  }
   compact.addEventListener('change', () => {
     for (const details of content.querySelectorAll('.dd-auto-bid')) details.open = !compact.matches;
   });
@@ -452,17 +522,7 @@
       Notifications: data.notifications
     }[tab];
     content.replaceChildren();
-    if (!entries.length) {
-      const empty = {
-        Live: 'No auctions are open or scheduled.',
-        'My Bids': 'You haven’t placed a bid yet.',
-        Watchlist: 'You haven’t added an auction to your watchlist.',
-        'Won Auctions': 'You haven’t won an auction yet.',
-        History: 'No auctions have closed yet.',
-        Notifications: 'No auction notifications yet.'
-      };
-      add(content, 'p', empty[tab]).className = 'dd-auction-empty';
-    }
+    if (!entries.length) renderEmpty();
     for (const item of entries) {
       const card = add(content, 'article');
       if (tab === 'Won Auctions') {
@@ -492,6 +552,7 @@
       }
     }
     tick();
+    showWelcome();
   }
 
   refresh();
