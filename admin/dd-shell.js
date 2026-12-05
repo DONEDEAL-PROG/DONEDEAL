@@ -29,7 +29,7 @@ const groups=[
 ['CATALOG',[['products','Products','/admin/'],
     ['ledger','Master Price Ledger','/admin/master-ledger.html'],['plus','Add Gadget','/admin/operations.html#gadgets'],['inventory','Inventory / Stock','/admin/#inventory']]],
 ['CUSTOMER SERVICE',[['staff','Staff Management','/admin/support-staff.html'],['refunds','Refund Approvals','/admin/staff-refunds.html'],['activity','Staff Activity Logs','/admin/staff-activity.html'],['pin','Customer PIN Recovery','/admin/pin-recovery.html']]],
-['MARKETING',[['analytics','Promotional Campaigns','/admin/campaigns.html'],['customers','VIP Management','/admin/vip.html']]],
+['MARKETING',[['analytics','Promotional Campaigns','/admin/campaigns.html'],['customers','VIP Management','/admin/vip.html'],['products','Black Elite Auctions','/admin/auctions.html']]],
 ['PARTNERS',[['partners','Affiliate Partners','/admin/partners.html']]],
 ['OPERATIONS',[['shipping','Track Orders / Shipping','/admin/operations.html#shipping'],['settings','Store Settings','/admin/operations.html#settings']]]
 ];
