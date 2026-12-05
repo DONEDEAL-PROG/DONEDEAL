@@ -185,7 +185,7 @@ html[data-dd-theme=dark] .dd-orders-table th,html[data-dd-theme=dark] .dd-orders
 <div class="row"><div class="field"><label>Gadget variant</label><select id="manualSku"></select></div><div class="field"><label>Quantity</label><input id="manualQty" type="number" min="1" max="10" value="1"></div></div>
 <div class="field"><label>Notes</label><textarea id="manualNotes" rows="2"></textarea></div><button id="saveManual">Create Manual Order</button><p class="status" id="manualMsg"></p>
 </div></section></div></main>
-<script src="/admin/device-workflow.js?v=1"></script>
+<script src="/admin/device-workflow.js?v=2"></script>
 <script>
 const $=id=>document.getElementById(id);
 let orders=[],catalog=[];
@@ -268,6 +268,8 @@ function deviceVariants(){
  }));
 }
 const panels=[...document.querySelectorAll('[data-device-step]')];
+const newDeviceProfile=ddAdminDevice.profileFields();
+panels[0].append(newDeviceProfile.root);
 const newDeviceWorkflow=ddAdminDevice.steps({
  container:$('newDeviceWorkflow'),panels,
  labels:['Device','Variants','Photo','Review'],save:$('saveGadget'),
@@ -305,6 +307,9 @@ const newDeviceWorkflow=ddAdminDevice.steps({
   ddAdminDevice.facts($('newDeviceSummary'),[
    ['Device',[$('brand').value.trim(),$('model').value.trim()].join(' ')],
    ['Description',$('description').value.trim()||'None'],
+   ['Condition',newDeviceProfile.read().condition||'Not specified'],
+   ['Warranty',newDeviceProfile.read().warranty_term||'Not specified'],
+   ['Shop by use',newDeviceProfile.read().uses.join(', ')||'None'],
    ['Photo',photoInput.files[0]?.name||'None selected']
   ]);
   $('newDeviceVariants').replaceChildren(...variants.map(item=>el('li',
@@ -326,9 +331,10 @@ $('saveGadget').onclick=async()=>{
   deviceMessage('Saving device…');
   saved=await post('/api/admin/gadgets',{
    brand:$('brand').value,model:$('model').value,description:$('description').value,
-   variants:deviceVariants(),image_key:uploadedPhoto
+   variants:deviceVariants(),image_key:uploadedPhoto,profile:newDeviceProfile.read()
   });
   $('brand').value='';$('model').value='';$('description').value='';
+  newDeviceProfile.write();
   photoInput.value='';uploadedPhoto=undefined;clearPhotoPreview();
   $('variants').replaceChildren();addVariant();
   newDeviceWorkflow.reset();

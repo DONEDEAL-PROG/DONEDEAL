@@ -262,7 +262,7 @@ body>main>div:first-child a{border-radius:9px!important;padding:11px 17px!import
 </section>
 </main>
 <datalist id="ddStorageSuggestions"><option value="128GB"><option value="256GB"><option value="512GB"><option value="1TB"><option value="8GB / 128GB"><option value="8GB / 256GB"><option value="12GB / 256GB"><option value="12GB / 512GB"><option value="16GB / 1TB"></datalist>
-<script src="/admin/device-workflow.js?v=1"></script>
+<script src="/admin/device-workflow.js?v=2"></script>
 <script>
 const $ = id => document.getElementById(id);
 const money = cents => (cents / 100).toFixed(2);
@@ -777,7 +777,7 @@ function renderProduct(item) {
   const advancedTitle=document.createElement('summary');
   advancedTitle.textContent='Advanced variant and device actions';
   advanced.append(advancedTitle,actions,renderGadgetControls(item));
-  editor.append(workflow,advanced);
+  editor.append(workflow,ddAdminDevice.profileEditor(item.sku.split('::')[0]),advanced);
   card.append(head,editor);
   $("products").append(card);
 }

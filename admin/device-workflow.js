@@ -65,5 +65,103 @@
     parent.replaceChildren(list);
   }
 
-  window.ddAdminDevice = { steps, panel, facts };
+  function profileFields() {
+    const root = node('fieldset');
+    root.append(node('legend', 'Storefront details'));
+    const fields = new Map();
+    const definitions = [
+      ['condition','Condition',['Brand new','Open box','Pre-owned','Refurbished']],
+      ['battery','Battery',100], ['camera','Camera',120], ['display','Display',120],
+      ['warranty_provider','Warranty provider',100], ['warranty_term','Warranty coverage or duration',100],
+      ['warranty_claim','How to claim warranty',500],
+      ['delivery','Delivery availability or notes',140], ['pickup','Pickup availability or notes',140]
+    ];
+    const grid = node('div','','dd-workflow-grid');
+    for (const [key,label,options] of definitions) {
+      const wrap = node('label',label);
+      const input = document.createElement(Array.isArray(options) ? 'select' : key === 'warranty_claim' ? 'textarea' : 'input');
+      if (Array.isArray(options)) {
+        input.append(new Option('Select condition',''));
+        for (const option of options) input.append(new Option(option,option));
+      } else {
+        input.maxLength = options;
+      }
+      wrap.append(input);
+      grid.append(wrap);
+      fields.set(key,input);
+    }
+    const categories = node('fieldset');
+    categories.append(node('legend','Shop by use'));
+    const uses = new Map();
+    for (const [key,label] of [['gaming','Gaming'],['photos','Photos'],['everyday','Everyday'],['work','Work']]) {
+      const wrap = node('label',label);
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      wrap.prepend(input);
+      categories.append(wrap);
+      uses.set(key,input);
+    }
+    root.append(grid,categories);
+    return {
+      root,
+      read: () => ({
+        ...Object.fromEntries([...fields].map(([key,input])=>[key,input.value.trim()])),
+        uses:[...uses].filter(([,input])=>input.checked).map(([key])=>key)
+      }),
+      write(profile = {}) {
+        for (const [key,input] of fields) input.value = profile[key] || '';
+        for (const [key,input] of uses) input.checked = (profile.uses || []).includes(key);
+      }
+    };
+  }
+
+  function profileEditor(id) {
+    const host = node('details','','dd-workflow-advanced');
+    const form = node('form');
+    const fields = profileFields();
+    const status = node('p');
+    status.setAttribute('role','status');
+    const save = node('button','Save storefront details');
+    const url = '/api/admin/gadgets?product=' + encodeURIComponent(id);
+    fields.root.disabled = save.disabled = true;
+    form.append(fields.root,save,status);
+    host.append(node('summary','Edit storefront details for all variants'),form);
+    let loaded = false;
+    let loading = false;
+    host.addEventListener('toggle',async()=>{
+      if (!host.open || loaded || loading) return;
+      loading = true;
+      status.textContent = 'Loading…';
+      try {
+        const response = await fetch(url,{cache:'no-store'});
+        if (!response.ok) throw Error('Unable to load storefront details.');
+        fields.write((await response.json()).profile);
+        fields.root.disabled = save.disabled = false;
+        status.textContent = '';
+        loaded = true;
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        loading = false;
+      }
+    });
+    form.addEventListener('submit',async event=>{
+      event.preventDefault();
+      if (!loaded || save.disabled) return;
+      save.disabled = true;
+      try {
+        const response = await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(fields.read())});
+        const data = await response.json();
+        if (!response.ok) throw Error(data.error || 'Unable to save.');
+        status.textContent = 'Storefront details saved.';
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        save.disabled = false;
+      }
+    });
+    return host;
+  }
+
+  window.ddAdminDevice = { steps, panel, facts, profileFields, profileEditor };
 })();

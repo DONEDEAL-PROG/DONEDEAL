@@ -1,3 +1,4 @@
+import {gadgetProfile, ensureGadgetProfiles, readGadgetProfiles, saveGadgetProfile} from '../_gadget-profiles.js';
 import {productImageBucket} from '../_product-image-bucket.js';
 import {allowed,originOK,reply,validText} from './_auth.js';
 export async function onRequestPost({request,env}){
@@ -7,6 +8,7 @@ export async function onRequestPost({request,env}){
  try{
   const b=await request.json();
   if(!validText(b.brand,40)||!validText(b.model,100)||typeof b.description!=='string'||b.description.length>1200||!Array.isArray(b.variants)||!b.variants.length||b.variants.length>30)return reply({error:'Invalid gadget fields'},400);
+  const profile = gadgetProfile(b.profile);
   const imageKey=b.image_key;
   if(imageKey!=null){
    if(typeof imageKey!=='string'||!/^products\/[0-9a-f-]{36}\.(jpg|png|webp)$/.test(imageKey))return reply({error:'Invalid product photo'},400);
@@ -27,7 +29,53 @@ export async function onRequestPost({request,env}){
   const stmts=[env.DB.prepare('INSERT INTO store_products(id,brand,model,description) VALUES(?,?,?,?)').bind(id,b.brand.trim(),b.model.trim(),b.description.trim())];
   for(const v of variants)stmts.push(env.DB.prepare('INSERT INTO store_variants(sku,name,variant,price_centavos,stock,enabled) VALUES(?,?,?,?,?,?)').bind(id+'::'+v.label,name,v.label,v.price_centavos,v.stock,v.enabled));
   if(imageKey)stmts.push(env.DB.prepare('INSERT INTO store_product_images(product_id,image_key) VALUES(?,?)').bind(id,imageKey));
+  if (Object.keys(profile).length) {
+   await ensureGadgetProfiles(env.DB);
+   stmts.push(saveGadgetProfile(env.DB, id, profile));
+  }
   await env.DB.batch(stmts);
   return reply({ok:true,id,name,variants:variants.length},201);
  }catch(e){return reply({error:e.message||'Could not add gadget'},400)}
+}
+
+function productId(request) {
+ const id = new URL(request.url).searchParams.get('product');
+ return /^[A-Za-z0-9_-]{1,100}$/.test(id || '') ? id : null;
+}
+
+export async function onRequestGet({request,env}) {
+ if (!await allowed(request,env)) return reply({error:'Unauthorized'},401);
+ const id = productId(request);
+ if (!id) return reply({error:'Invalid gadget'},400);
+ if (!env.DB) return reply({error:'Database missing'},503);
+ try {
+  const profiles = await readGadgetProfiles(env.DB, new Set([id]));
+  return reply({profile:profiles[id] || {}});
+ } catch {
+  return reply({error:'Unable to load storefront details'},500);
+ }
+}
+
+export async function onRequestPut({request,env}) {
+ if (!await allowed(request,env)) return reply({error:'Unauthorized'},401);
+ if (!originOK(request)) return reply({error:'Invalid origin'},403);
+ const id = productId(request);
+ if (!id) return reply({error:'Invalid gadget'},400);
+ if (!env.DB) return reply({error:'Database missing'},503);
+ let profile;
+ try {
+  profile = gadgetProfile(await request.json());
+ } catch (error) {
+  return reply({error:error.message},400);
+ }
+ try {
+  const exists = await env.DB.prepare(`SELECT 1 FROM store_variants
+    WHERE substr(sku,1,instr(sku,'::')-1)=? LIMIT 1`).bind(id).first();
+  if (!exists) return reply({error:'Gadget not found'},404);
+  await ensureGadgetProfiles(env.DB);
+  await saveGadgetProfile(env.DB,id,profile).run();
+  return reply({profile});
+ } catch {
+  return reply({error:'Unable to save storefront details'},500);
+ }
 }
