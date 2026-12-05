@@ -1,3 +1,4 @@
+import {productImageBucket} from '../_product-image-bucket.js';
 
 const encoder = new TextEncoder();
 
@@ -54,7 +55,8 @@ export async function onRequestPost({ request, env }) {
     );
   }
 
-  if (!env.DB || !env.IMAGES) {
+  const bucket = productImageBucket(request, env);
+  if (!env.DB || !bucket) {
     return Response.json(
       { error: "Database or image storage unavailable" },
       { status: 503, headers }
@@ -98,7 +100,7 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
-    const image = await env.IMAGES.head(image_key);
+    const image = await bucket.head(image_key);
 
     if (!image) {
       return Response.json(

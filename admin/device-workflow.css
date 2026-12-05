@@ -1,0 +1,90 @@
+.dd-device-workflow { color: var(--dd-ink, #28232e); min-width: 0; }
+.dd-device-workflow [hidden],
+#gadgets [hidden] { display: none !important; }
+.dd-workflow-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem 1rem;
+}
+.dd-workflow-heading h2 { margin: 0; }
+.dd-workflow-heading a { color: var(--dd-accent, #a82864); font-weight: 700; }
+.dd-workflow-progress {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin: 1rem 0 1.25rem;
+  padding: .3rem;
+  list-style: none;
+  border: 1px solid var(--dd-line, #ded6df);
+  border-radius: .85rem;
+  background: var(--dd-field, #faf7fa);
+  counter-reset: workflow;
+}
+.dd-workflow-progress li {
+  flex: 1 1 7rem;
+  text-align: center;
+  padding: .48rem .35rem;
+  border-radius: .58rem;
+  color: var(--dd-muted, #645b69);
+  font-size: .84rem;
+  font-weight: 650;
+  counter-increment: workflow;
+}
+.dd-workflow-progress li::before { content: counter(workflow) ". "; }
+.dd-workflow-progress li[aria-current="step"] {
+  color: var(--dd-ink, #28232e);
+  background: var(--dd-soft, #f3eaf1);
+  outline: 1px solid var(--dd-line, #e4c8d8);
+  font-weight: 750;
+}
+.dd-workflow-step h3 { margin: 0 0 .35rem; font-size: clamp(1.2rem, 3vw, 1.55rem); }
+.dd-workflow-help { color: var(--dd-muted, #645b69); margin: 0 0 .9rem; max-width: 55ch; }
+.dd-workflow-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .8rem;
+}
+.dd-workflow-fields > * { min-width: 0; }
+.dd-workflow-fields label { display: block; margin-bottom: .3rem; font-weight: 700; }
+.dd-workflow-fields input, .dd-workflow-fields select, .dd-workflow-fields textarea { min-height: 2.75rem; width: 100%; box-sizing: border-box; }
+.dd-workflow-full { grid-column: 1 / -1; }
+.dd-workflow-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-top: 1.2rem; }
+.dd-workflow-actions button, .dd-workflow-step button { min-height: 2.75rem; }
+.dd-device-workflow :is(button, input, textarea, select, summary):focus-visible { outline: 2px solid var(--dd-accent, #a82864); outline-offset: .2rem; }
+.dd-device-workflow .variant,
+.dd-workflow-advanced,
+.dd-workflow-facts {
+  border: 1px solid var(--dd-line, #ded6df);
+  border-radius: .85rem;
+  padding: .9rem;
+  background: var(--dd-field, #faf7fa);
+}
+.dd-workflow-advanced { margin-top: .9rem; min-width: 0; }
+.dd-workflow-advanced > summary { cursor: pointer; font-weight: 700; }
+.dd-workflow-preview { display: block; width: min(100%, 13rem); aspect-ratio: 1; object-fit: contain; border-radius: .7rem; margin: .65rem 0; }
+.dd-workflow-facts { display: grid; gap: .5rem; margin: .65rem 0; }
+.dd-workflow-facts div { display: grid; grid-template-columns: minmax(6rem, .55fr) minmax(0, 1fr); gap: .5rem; }
+.dd-workflow-facts dt { color: var(--dd-muted, #645b69); }
+.dd-workflow-facts dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.dd-workflow-list { margin: 0; padding-inline-start: 1.3rem; }
+.dd-workflow-list li { margin-block: .4rem; }
+.dd-workflow-notice { margin-top: .8rem; }
+.dd-workflow-notice[data-error] { color: var(--dd-accent, #a82864); font-weight: 650; }
+.dd-inventory-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .7rem; }
+.dd-inventory-actions a { color: var(--dd-accent, #a82864); font-weight: 700; }
+
+@media (max-width: 35rem) {
+  .dd-workflow-fields { grid-template-columns: minmax(0, 1fr); }
+  .dd-workflow-progress {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .dd-workflow-progress li { font-size: .72rem; overflow-wrap: anywhere; }
+  #newDeviceReviewPhoto { width: min(100%, 8rem); }
+  .dd-workflow-facts div { grid-template-columns: minmax(0, 1fr); gap: .1rem; }
+  .dd-workflow-actions button { flex: 1 1 6rem; }
+}
