@@ -1,1 +1,94 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Auction management</title><style>body{font:16px system-ui;background:#17151b;color:white;max-width:900px;margin:auto;padding:24px}form,article{background:#25212a;border:1px solid #594052;padding:20px;border-radius:12px;margin:16px 0}label{display:block;margin:12px 0}input,textarea,select,button{font:inherit;padding:10px;max-width:100%;box-sizing:border-box}input,textarea,select{display:block;width:100%}button{background:#ad2866;color:white;border:0;border-radius:8px;margin:4px}h1,h2{color:#ff85bc}</style><script defer src="/admin/auctions.js"></script></head><body><a href="/admin/">Admin dashboard</a><h1>Auction management</h1><p id="status" role="status">Checking access…</p><main hidden id="panel"><form id="create"><h2>Create draft</h2><label>Stock variant<select name="sku" required></select></label><label>Product title<input name="title" required maxlength="150"></label><label>Description<textarea name="description" maxlength="4000" required></textarea></label><label>Starting price (PHP)<input name="start" type="number" min="0.01" step="0.01" required></label><label>Bid increment (PHP)<input name="increment" type="number" min="0.01" step="0.01" required></label><label>Reserve price (PHP, optional)<input name="reserve" type="number" min="0.01" step="0.01"></label><label>Starts (local time)<input name="starts" type="datetime-local" required></label><label>Ends (local time)<input name="ends" type="datetime-local" required></label><button>Create draft</button></form><button id="refresh">Refresh auctions</button><section id="list"></section></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Black Elite Auctions | DONEDEAL Admin</title>
+  <link rel="stylesheet" href="/admin/auctions.css">
+  <script defer src="/admin/auctions.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="frame"><a href="/admin/">&larr; Admin dashboard</a><span>DONEDEAL</span></div>
+  </header>
+  <main class="frame">
+    <div class="page-heading">
+      <h1>Black Elite Auctions</h1>
+      <button id="start" type="button" hidden>New auction</button>
+    </div>
+    <p id="status" role="status">Checking admin access…</p>
+    <section id="manager" class="panel" aria-labelledby="manager-heading" hidden>
+      <div class="page-heading">
+        <h2 id="manager-heading" tabindex="-1">Manage auctions</h2>
+        <button id="refresh" class="secondary" type="button">Refresh</button>
+      </div>
+      <div class="fields filters">
+        <label>Search auctions<input id="search" type="search" placeholder="Title or item reference"></label>
+        <div class="select-field">
+          <label for="filter">Status</label>
+          <select id="filter">
+            <option value="">All statuses</option>
+            <option value="draft">Draft</option>
+            <option value="upcoming">Scheduled</option>
+            <option value="live">Live</option>
+            <option value="pending">Awaiting payment</option>
+            <option value="paid">Paid</option>
+            <option value="expired">Payment expired</option>
+            <option value="closed">Closed without a winner</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+      </div>
+      <section id="list" aria-label="Auctions"></section>
+    </section>
+
+    <section id="builder" class="panel" aria-label="Create an auction" hidden>
+      <button id="return" class="secondary" type="button">&larr; Manage auctions</button>
+      <ol id="progress" aria-label="Auction creation steps">
+        <li>Item</li><li>Pricing</li><li>Schedule</li><li>Review</li>
+      </ol>
+      <form id="create" novalidate>
+        <fieldset data-step aria-labelledby="item-heading">
+          <h2 id="item-heading" tabindex="-1">Add the item</h2>
+          <p>Enter an item you’ve set aside for Black Elite bidding.</p>
+          <label>Product title<input name="title" required maxlength="150" placeholder="e.g. iPhone 16 Pro, 256 GB, Black Titanium"></label>
+          <label>Item reference
+            <input name="reference" required maxlength="80" pattern="[A-Za-z0-9][A-Za-z0-9._\/\-]{0,79}" aria-describedby="reference-help" placeholder="e.g. AUCTION-001">
+          </label>
+          <small id="reference-help">Use an internal tag for this physical unit. Reuse the same tag if you relist it.</small>
+          <label>Description<textarea name="description" rows="4" required maxlength="4000" placeholder="Condition, storage, included accessories, and any defects"></textarea></label>
+        </fieldset>
+        <fieldset data-step aria-labelledby="pricing-heading" hidden>
+          <h2 id="pricing-heading" tabindex="-1">Set the bid amounts</h2>
+          <p>Enter amounts in Philippine pesos.</p>
+          <div class="fields">
+            <label>Starting bid (₱)<input name="start" type="number" min="0.01" max="10000000" step="0.01" inputmode="decimal" required></label>
+            <label>Minimum bid increase (₱)<input name="increment" type="number" min="0.01" max="10000000" step="0.01" inputmode="decimal" required></label>
+          </div>
+          <label>Reserve price (₱, optional)<input name="reserve" type="number" min="0.01" max="10000000" step="0.01" inputmode="decimal" aria-describedby="reserve-help"></label>
+          <small id="reserve-help">An auction with a reserve only has a winner if the highest bid reaches that amount.</small>
+        </fieldset>
+        <fieldset data-step aria-labelledby="schedule-heading" hidden>
+          <h2 id="schedule-heading" tabindex="-1">Schedule bidding</h2>
+          <p>Use Philippine time (UTC+8).</p>
+          <div class="fields">
+            <label>Opens<input name="starts" type="datetime-local" required></label>
+            <label>Closes<input name="ends" type="datetime-local" required></label>
+          </div>
+          <small>A bid near closing can extend the auction by up to 60 seconds.</small>
+        </fieldset>
+        <fieldset data-step aria-labelledby="review-heading" hidden>
+          <h2 id="review-heading" tabindex="-1">Review your draft</h2>
+          <p>Save the draft here, then publish it from Manage auctions when you’re ready.</p>
+          <dl id="review"></dl>
+        </fieldset>
+        <p id="form-error" role="alert" hidden></p>
+        <div class="form-actions">
+          <button id="back" type="button" class="secondary" hidden>Back</button>
+          <button id="next" type="submit">Continue to pricing</button>
+        </div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

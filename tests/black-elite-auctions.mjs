@@ -120,6 +120,7 @@ try {
 
   await apply('migrations/black-elite-auctions-completion.sql');
   await apply('migrations/black-elite-auctions-proxy-notifications.sql');
+  await apply('migrations/black-elite-auctions-manual-items.sql');
   assert.equal(await query("SELECT maximum_centavos FROM dd_auction_limits WHERE auction_id='legacy'").first('maximum_centavos'), 10000);
   for (const sku of ['single', 'reserve', 'expires', 'Test-1::fixture']) {
     await query("INSERT INTO store_variants(sku,name,variant,stock,enabled,price_centavos) VALUES(?,'Test phone','Test',1,1,10000)", sku).run();
@@ -222,6 +223,41 @@ try {
   const inventoryResults = await Promise.all([competingSale, publish(checkoutRace)]);
   assert.equal(inventoryResults.filter(response => response.ok).length, 1);
   assert.equal(await stock(checkoutSku), 0);
+  const reference = 'Preview-Device-0001';
+  const manual = {
+    action: 'create', title: 'Auction-only device', item_reference: reference,
+    description: 'A unit held outside the storefront.',
+    starting_centavos: 10000, increment_centavos: 1000,
+    starts_at: now() + 60, ends_at: now() + 600
+  };
+  await status(await admin({ ...manual, item_reference: undefined }), 400);
+  await status(await admin({ ...manual, sku: 'single' }), 400);
+  const drafts = await Promise.all([admin(manual), admin({ ...manual, item_reference: reference.toLowerCase() })]);
+  const [draft, duplicate] = await Promise.all(drafts.map(async response => (await status(response, 200)).id));
+  const contention = await Promise.all([publish(draft), publish(duplicate)]);
+  assert.deepEqual(contention.map(response => response.status).sort(), [200, 409]);
+  const [first, retry] = contention[0].ok ? [draft, duplicate] : [duplicate, draft];
+  const itemState = () => query('SELECT state FROM dd_auction_items WHERE reference=?', reference).first('state');
+  assert.equal(await itemState(), 'reserved');
+  assert.equal((await get(first)).sku, null);
+  assert.equal(await query('SELECT COUNT(*) AS count FROM store_variants WHERE sku=?', reference).first('count'), 0);
+  assert.doesNotMatch(JSON.stringify(await status(await bidder(1), 200)), /Preview-Device-0001/i);
+  await setWindow(first, now() - 1);
+  await status(await mf.dispatchFetch(origin + '/test-cron'), 200);
+  assert.equal(await itemState(), 'available');
+
+  await status(await publish(retry), 200);
+  await setWindow(retry, now() + 45);
+  await status(await bid(1, retry, 10000), 201);
+  await setWindow(retry, now() - 1);
+  await status(await mf.dispatchFetch(origin + '/test-cron'), 200);
+  assert.equal(await itemState(), 'reserved');
+  await status(await admin({ action: 'mark_paid', id: retry }), 200);
+  assert.equal(await itemState(), 'sold');
+  const soldDraft = (await status(await admin(manual), 200)).id;
+  await status(await publish(soldDraft), 409);
+  console.log('Passed manual item privacy, catalog isolation, duplicate publication race, release, and sold-unit protection');
+
   console.log('Passed concurrent settlement, reserve failure, 24-hour payment, expiry and checkout stock-write race checks');
 } finally {
   await mf.dispose();

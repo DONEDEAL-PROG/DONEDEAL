@@ -14,12 +14,13 @@ For an empty preview, apply these files in order:
 4. `migrations/black-elite-auctions-preview.sql`
 5. `migrations/black-elite-auctions-completion.sql`
 6. `migrations/black-elite-auctions-proxy-notifications.sql`
+7. `migrations/black-elite-auctions-manual-items.sql`
 
-On a preview that already has the first auction migration, apply the completion migration and then the proxy notification migration.
-If the completion migration has already been applied, apply only the proxy notification migration. Old bids remain readable. Auctions published by the
-earlier prototype have no catalog reservation. They cannot take new bids or
-award stock under the new settlement rules. Use new drafts tied to a test SKU
-to exercise publication and settlement.
+On a preview with existing auction tables, apply only the remaining
+auction migrations in order. Older auctions that already reserve a catalog
+SKU continue to use that inventory. Prototype auctions created before stock
+reservations cannot take new bids. New auctions can be created from manually
+entered items, each identified by a unique physical inventory tag.
 
 Set the following on the preview deployment:
 
@@ -36,8 +37,11 @@ Set the following on the preview deployment:
 Sign in as a test customer before assigning that identity to the active
 `elite` tier in preview D1. Use separate test customers to verify anonymity,
 notifications, and outbid behavior. Use the existing admin sign-in before
-opening `/admin/auctions.html`. A test SKU needs `enabled=1` and positive
-available stock.
+opening `/admin/auctions.html`. Use **New auction** to enter the item, set
+pricing, schedule bidding in Philippine time, and review the draft. Publish
+from **Manage auctions** to reserve the tagged unit. Reuse its reference if
+you relist an unsold item. Manual auction items never appear in the storefront
+catalog.
 
 ## Automatic settlement
 
