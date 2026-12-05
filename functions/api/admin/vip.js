@@ -30,6 +30,16 @@ export async function onRequestPost({request,env}){
  if(!integer(b.minimum_points,1,100000000)||!integer(b.validity_days,1,365))return reply({error:'Invalid voucher settings'},400);
  const result=await db.prepare('UPDATE dd_vip_voucher_rules SET minimum_points=?,validity_days=?,enabled=0 WHERE id=1').bind(b.minimum_points,b.validity_days).run();
  if(!result.meta.changes)return reply({error:'Voucher rules unavailable'},503);
+  }else if(b.action==='member_tier'){
+ if(typeof b.id!=='string'||b.id.length>100||!['silver','gold','platinum','elite','auto'].includes(b.tier)||b.confirmation!==true)return reply({error:'Invalid member tier or confirmation'},400);
+ const member=await db.prepare("SELECT id,tier_id,status FROM dd_vip_members WHERE id=?").bind(b.id).first();
+ if(!member||member.status!=='active')return reply({error:'Active member required'},404);
+ await db.prepare("CREATE TABLE IF NOT EXISTS dd_vip_manual_tiers (member_id TEXT PRIMARY KEY,tier_id TEXT NOT NULL)").run();
+ await db.prepare("CREATE TABLE IF NOT EXISTS dd_vip_tier_audit (id TEXT PRIMARY KEY,member_id TEXT NOT NULL,previous_tier TEXT NOT NULL,new_tier TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
+ await db.prepare("CREATE TRIGGER IF NOT EXISTS dd_vip_manual_tier_guard AFTER UPDATE OF tier_id ON dd_vip_members WHEN EXISTS (SELECT 1 FROM dd_vip_manual_tiers WHERE member_id=NEW.id AND tier_id<>NEW.tier_id) BEGIN UPDATE dd_vip_members SET tier_id=(SELECT tier_id FROM dd_vip_manual_tiers WHERE member_id=NEW.id) WHERE id=NEW.id; END").run();
+ const automatic=await db.prepare("SELECT id FROM dd_vip_tiers WHERE id IN ('silver','gold','platinum') AND qualifying_points <= (SELECT COALESCE(SUM(qualifying_delta),0) FROM dd_points_ledger WHERE member_id=?) ORDER BY rank DESC LIMIT 1").bind(b.id).first();
+ const target=b.tier==='auto'?(automatic?.id||'silver'):b.tier;
+ await db.batch([b.tier==='auto'?db.prepare('DELETE FROM dd_vip_manual_tiers WHERE member_id=?').bind(b.id):db.prepare('INSERT INTO dd_vip_manual_tiers(member_id,tier_id) VALUES(?,?) ON CONFLICT(member_id) DO UPDATE SET tier_id=excluded.tier_id').bind(b.id,target),db.prepare('UPDATE dd_vip_members SET tier_id=? WHERE id=?').bind(target,b.id),db.prepare('INSERT INTO dd_vip_tier_audit(id,member_id,previous_tier,new_tier) VALUES(?,?,?,?)').bind(crypto.randomUUID(),b.id,member.tier_id,b.tier)]);
  }else if(b.action==='tier'){
  if(!['silver','gold','platinum','elite'].includes(b.id)||!integer(b.earn_bps,0,10000)||!integer(b.qualifying_points,0,100000000)||(['silver','elite'].includes(b.id)&&b.qualifying_points!==0))return reply({error:'Invalid tier'},400);
  const tiers=(await db.prepare('SELECT id,qualifying_points FROM dd_vip_tiers').all()).results;const gold=b.id==='gold'?b.qualifying_points:tiers.find(t=>t.id==='gold').qualifying_points, platinum=b.id==='platinum'?b.qualifying_points:tiers.find(t=>t.id==='platinum').qualifying_points;
