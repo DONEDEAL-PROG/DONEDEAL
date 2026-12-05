@@ -231,10 +231,11 @@ body>main>div:first-child a{border-radius:9px!important;padding:11px 17px!import
 }
 </style>
 
+<link rel="stylesheet" href="/admin/device-workflow.css?v=1">
 </head>
 <body>
 <header><h1>DONE DEAL</h1><div class="subtitle">PRIVATE ADMIN DASHBOARD</div></header>
-<main><div style="margin:0 0 18px"><a href="/admin/master-ledger.html" style="display:inline-block;background:#fff;color:#96396c;padding:12px 16px;border:1px solid #e4c5d6;border-radius:12px;text-decoration:none;font-weight:800">Master Price Ledger ↗</a></div><div style="margin:0 0 18px"><a href="/admin/operations.html" style="display:inline-block;background:#e83291;color:#fff;padding:13px 17px;border-radius:12px;text-decoration:none;font-weight:800">＋ Add Gadget &amp; Manage Orders →</a></div>
+<main>
 <section id="loginPanel" class="panel">
 <h2>Admin Sign In</h2>
 <form id="loginForm">
@@ -246,7 +247,12 @@ body>main>div:first-child a{border-radius:9px!important;padding:11px 17px!import
 </section>
 <section id="dashboard">
 <div class="panel">
-<div class="productHead"><div><h2 style="margin:0 0 8px">Product Manager</h2><p class="subtitle" style="margin:0">Browse by brand, search, then edit a gadget</p></div><button class="secondary" id="refreshBtn">Refresh</button></div>
+<div class="dd-workflow-heading"><h2>Product Manager</h2><div class="dd-inventory-actions">
+<a href="/admin/operations.html#gadgets">Add a device</a>
+<a href="/admin/master-ledger.html">Price Ledger</a>
+<button class="secondary" id="refreshBtn" type="button">Refresh</button>
+</div></div>
+<p class="subtitle">Search the inventory or choose a brand to find a device.</p>
 <p id="status" role="status"></p>
 <div class="toolbar"><input id="productSearch" type="search" placeholder="Search brand, model, storage or SKU..." aria-label="Search products"></div>
 <div id="brandTabs" class="brands" aria-label="Filter by brand"></div>
@@ -256,6 +262,7 @@ body>main>div:first-child a{border-radius:9px!important;padding:11px 17px!import
 </section>
 </main>
 <datalist id="ddStorageSuggestions"><option value="128GB"><option value="256GB"><option value="512GB"><option value="1TB"><option value="8GB / 128GB"><option value="8GB / 256GB"><option value="12GB / 256GB"><option value="12GB / 512GB"><option value="16GB / 1TB"></datalist>
+<script src="/admin/device-workflow.js?v=1"></script>
 <script>
 const $ = id => document.getElementById(id);
 const money = cents => (cents / 100).toFixed(2);
@@ -263,6 +270,10 @@ const knownBrands = ["Apple","Samsung","Huawei","OPPO","vivo","Xiaomi"];
 let allProducts = [];
 let selectedBrand = null;
 let ddMasterPrices = [];
+let productLink = new URLSearchParams(location.search).get('product');
+let activeEditor;
+let focusedProduct;
+let fieldSequence = 0;
 function showDashboard() {
   $("loginPanel").style.display = "none";
   $("dashboard").style.display = "block";
@@ -299,6 +310,15 @@ async function loadProducts() {
       const ledgerResponse=await fetch('/api/admin/master-prices',{credentials:'same-origin',cache:'no-store'});
       if(ledgerResponse.ok){const ledgerData=await ledgerResponse.json();ddMasterPrices=ledgerData.prices||[];}
     } catch(e) {}
+    if (productLink) {
+      const product = allProducts.find(item => item.sku.startsWith(productLink + '::'));
+      if (product) {
+        selectedBrand = brandOf(product);
+        focusedProduct = productLink;
+        $('productSearch').value = product.name;
+      }
+      productLink = null;
+    }
     showDashboard();
     updateList();
   } catch (error) {
@@ -310,7 +330,7 @@ function updateTabs() {
   tabs.replaceChildren();
   if(selectedBrand===null){
     tabs.classList.add("dd-brand-home");
-    $("productSearch").style.display="none";
+    $("productSearch").style.display="";
     for(const brand of [...knownBrands,...(allProducts.some(p=>brandOf(p)==="Other")?["Other"]:[])]){
       const items=allProducts.filter(p=>brandOf(p)===brand);
       if(!items.length)continue;
@@ -320,7 +340,7 @@ function updateTabs() {
       const count=document.createElement("span");
       count.textContent=new Set(items.map(p=>p.sku.split("::")[0])).size+" gadget models · "+items.length+" variants";
       tile.append(label,count);
-      tile.onclick=()=>{selectedBrand=brand;updateList();};
+      tile.onclick=()=>{focusedProduct=null;selectedBrand=brand;updateList();};
       tabs.append(tile);
     }
   }else{
@@ -329,7 +349,7 @@ function updateTabs() {
     const back=document.createElement("button");
     back.type="button";back.className="dd-back-brands";
     back.textContent="← Back to Brands";
-    back.onclick=()=>{selectedBrand=null;$("productSearch").value="";updateList();};
+    back.onclick=()=>{focusedProduct=null;selectedBrand=null;$("productSearch").value="";updateList();};
     const heading=document.createElement("strong");
     heading.className="dd-selected-brand";heading.textContent=selectedBrand+" — Gadget Inventory";
     tabs.append(back,heading);
@@ -338,15 +358,17 @@ function updateTabs() {
 function updateList() {
   updateTabs();
   $("products").replaceChildren();
-  if(selectedBrand===null){
+  activeEditor = null;
+  const q=$("productSearch").value.trim().toLowerCase();
+  if(selectedBrand===null&&!q){
     $("status").textContent="Choose a brand to view its gadget inventory";
     $("emptyState").style.display="none";
     return;
   }
-  const q=$("productSearch").value.trim().toLowerCase();
-  const visible=allProducts.filter(p=>brandOf(p)===selectedBrand &&
-    [p.name,p.variant,p.sku].join(" ").toLowerCase().includes(q));
-  $("status").textContent=selectedBrand+": "+visible.length+" storage variants";
+  const visible=allProducts.filter(p=>(selectedBrand===null||brandOf(p)===selectedBrand)
+    && (!focusedProduct || p.sku.startsWith(focusedProduct+'::'))
+    && [p.name,p.variant,p.sku].join(" ").toLowerCase().includes(q));
+  $("status").textContent=(selectedBrand ? selectedBrand+": " : "")+visible.length+(visible.length===1?" variant":" variants");
   $("emptyState").style.display=visible.length?"none":"block";
   const sorted=[...visible].sort((a,b)=>a.name.localeCompare(b.name)||a.variant.localeCompare(b.variant));
   for(const item of sorted)renderProduct(item);
@@ -493,23 +515,38 @@ function renderProduct(item) {
   const toggle = document.createElement("button");
   toggle.type = "button";
   toggle.className = "secondary editBtn";
-  toggle.textContent = "Edit";
+  toggle.textContent = "Edit device";
   head.append(identity,toggle);
   const editor = document.createElement("div");
   editor.className = "editor";
-  toggle.addEventListener("click", () => {
-    const open = editor.classList.toggle("open");
-    toggle.textContent = open ? "Close" : "Edit";
-    toggle.setAttribute("aria-expanded", String(open));
+  const editorId = 'edit-device-' + ++fieldSequence;
+  editor.id = editorId;
+  function showEditor(open) {
+    editor.classList.toggle('open', open);
+    toggle.textContent = open ? 'Close editor' : 'Edit device';
+    toggle.setAttribute('aria-expanded', String(open));
+  }
+  toggle.addEventListener('click', () => {
+    if (editor.classList.contains('open')) {
+      showEditor(false);
+      activeEditor = null;
+      return;
+    }
+    activeEditor?.(false);
+    activeEditor = showEditor;
+    showEditor(true);
+    wizard.reset();
   });
-  toggle.setAttribute("aria-expanded","false");
+  toggle.setAttribute('aria-expanded','false');
+  toggle.setAttribute('aria-controls',editorId);
   const fields = document.createElement("div");
-  fields.className = "fields";
+  fields.className = "dd-workflow-fields";
   const priceBox = document.createElement("div");
   const priceLabel = document.createElement("label");
   priceLabel.textContent = "Price (PHP)";
   const price = document.createElement("input");
-  price.type = "number";price.min = "0.01";price.step = "0.01";
+  price.type = "number";price.min = "0.01";price.max = "10000000";price.step = "0.01";price.required=true;
+  price.id=editorId+'-price';priceLabel.htmlFor=price.id;
   price.value = money(item.price_centavos);
   const priceLocked=item.master_price_centavos!==null && item.master_price_centavos!==undefined;
   if(priceLocked){
@@ -526,14 +563,16 @@ function renderProduct(item) {
   const stockLabel = document.createElement("label");
   stockLabel.textContent = "Stock";
   const stock = document.createElement("input");
-  stock.type = "number";stock.min = "0";stock.step = "1";stock.value = item.stock;
+  stock.type = "number";stock.min = "0";stock.max = "100000";stock.step = "1";stock.value = item.stock;stock.required=true;
+  stock.id=editorId+'-stock';stockLabel.htmlFor=stock.id;
   stockBox.append(stockLabel,stock);
   fields.append(priceBox,stockBox);
   const renameBox=document.createElement('div');
   const renameLabel=document.createElement('label');renameLabel.textContent='Storage / RAM';
   const renameInput=document.createElement('input');renameInput.type='text';renameInput.maxLength=120;
   renameInput.value=item.variant;renameInput.setAttribute('list','ddStorageSuggestions');
-  renameBox.append(renameLabel,renameInput);fields.prepend(renameBox);
+  renameInput.id=editorId+'-storage';renameLabel.htmlFor=renameInput.id;
+  renameBox.append(renameLabel,renameInput);
   const rename=document.createElement('button');rename.type='button';rename.className='secondary';
   rename.textContent='Save Storage Name (Deactivates New Variant)';
   const renameMsg=document.createElement('small');renameMsg.setAttribute('role','status');
@@ -545,7 +584,6 @@ function renderProduct(item) {
    try{await adminVariantPost({action:'rename',product_id:item.sku.split('::')[0],sku:item.sku,storage:renameInput.value.trim()});await loadProducts();}
    catch(e){renameMsg.textContent=e.message;rename.disabled=false;}
   };
-  fields.append(renameBox); 
 
   const actions = document.createElement("div");
   actions.className = "actions";
@@ -571,7 +609,7 @@ function renderProduct(item) {
       message.className = "notice";
       return;
     }
-    save.disabled = true;message.textContent = "Saving...";
+    wizard.busy(true);message.textContent = "Saving...";
     try {
       const response = await fetch("/api/admin/products", {
         method:"POST",credentials:"same-origin",
@@ -591,9 +629,9 @@ function renderProduct(item) {
     } catch (error) {
       message.textContent = error.message;
       message.className = "notice";
-    } finally { save.disabled = false; }
+    } finally { wizard.busy(false); }
   });
-  actions.append(availableLabel,save,message,rename,renameMsg);
+  actions.append(renameBox,rename,renameMsg);
   const colorPanel=document.createElement('div');colorPanel.style.cssText='border:1px solid #a94d7c;border-radius:12px;padding:12px;margin:12px 0;display:grid;gap:8px';
   const colorTitle=document.createElement('strong');colorTitle.textContent='Add Color Variant';
   const colorLabel=document.createElement('label');colorLabel.textContent='Color name';
@@ -640,13 +678,14 @@ function renderProduct(item) {
   const photoArea = document.createElement("div");
   photoArea.className = "photoArea";
   const photoLabel = document.createElement("label");
-  photoLabel.textContent = "Product Photo";
+  photoLabel.textContent = "Choose replacement photo";
   const preview = document.createElement("img");
   preview.className = "photoPreview";preview.alt = item.name + " photo";
   preview.style.display = imageUrl(item.image_key) ? "block" : "none";
   if (imageUrl(item.image_key)) preview.src = imageUrl(item.image_key);
   const imageInput = document.createElement("input");
   imageInput.type = "file";imageInput.accept = "image/jpeg,image/png,image/webp";
+  imageInput.id=editorId+'-photo';photoLabel.htmlFor=imageInput.id;
   const upload = document.createElement("button");
   upload.type = "button";
   upload.textContent = item.image_key ? "Replace Photo" : "Upload Photo";
@@ -709,7 +748,36 @@ function renderProduct(item) {
     } finally {upload.disabled = false;imageInput.disabled = false;}
   });
   photoArea.append(photoLabel,preview,imageInput,upload,photoMessage);
-  editor.append(fields,actions,renderGadgetControls(item),photoArea);
+  const pricingStep=ddAdminDevice.panel('Price and stock','Update this variant’s price, stock, and availability.');
+  pricingStep.append(fields,availableLabel);
+  const photoStep=ddAdminDevice.panel('Product photo','Optional. Upload Photo saves the image for every variant of this model.');
+  photoStep.append(photoArea);
+  const reviewStep=ddAdminDevice.panel('Review variant changes','Saving applies the price, quantity, and availability below.');
+  const reviewDetails=document.createElement('div');
+  reviewStep.append(reviewDetails,message);
+  const workflow=document.createElement('div');
+  workflow.append(pricingStep,photoStep,reviewStep);
+  const wizard=ddAdminDevice.steps({
+    container:workflow,panels:[pricingStep,photoStep,reviewStep],
+    labels:['Price & stock','Photo','Review'],save,
+    validate(index){
+      if(index===0)return price.reportValidity()&&stock.reportValidity();
+      return !upload.disabled;
+    },
+    review(){
+      ddAdminDevice.facts(reviewDetails,[
+        ['Device',item.name],['Variant',item.variant],
+        ['Price',Number(price.value).toLocaleString('en-PH',{style:'currency',currency:'PHP'})],
+        ['Stock',stock.value],['Available for sale',available.checked?'Yes':'No']
+      ]);
+    }
+  });
+  const advanced=document.createElement('details');
+  advanced.className='dd-workflow-advanced';
+  const advancedTitle=document.createElement('summary');
+  advancedTitle.textContent='Advanced variant and device actions';
+  advanced.append(advancedTitle,actions,renderGadgetControls(item));
+  editor.append(workflow,advanced);
   card.append(head,editor);
   $("products").append(card);
 }
@@ -728,7 +796,7 @@ $("loginForm").addEventListener("submit", async event => {
     await loadProducts();
   } catch (error) {$("loginMessage").textContent = error.message;}
 });
-$("productSearch").addEventListener("input",updateList);
+$("productSearch").addEventListener("input",()=>{focusedProduct=null;updateList();});
 $("refreshBtn").addEventListener("click",loadProducts);
 loadProducts();
 </script>

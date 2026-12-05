@@ -130,8 +130,9 @@ html[data-dd-theme=dark] .dd-orders-table th,html[data-dd-theme=dark] .dd-orders
   margin-right:auto !important;
 }
 </style>
+<link rel="stylesheet" href="/admin/device-workflow.css?v=1">
 </head><body>
-<header><div class="row space"><div><h1>DONE DEAL <span class="pink">/ CONTROL CENTER</span></h1><small>Add gadgets • manage orders • Warm Light admin</small></div><a href="/admin/">← Product Manager</a></div></header>
+<header><div class="row space"><div><h1>Store operations</h1></div><a href="/admin/">← Product Manager</a></div></header>
 <main>
 <section id="login" class="panel" style="max-width:420px;margin:50px auto"><h2>Admin sign in</h2><form id="loginForm"><div class="field"><label>Password</label><input type="password" id="password" autocomplete="current-password" required></div><button>Sign In</button></form><p id="loginMsg"></p></section>
 <div id="app" class="hide"><section class="panel dd-inventory-shortcut" style="display:none" aria-label="Inventory shortcut"><div><h2>📱 Manage Gadgets</h2><p>View gadgets, update prices, manage stock, and edit storage variants.</p></div><a href="/admin/" class="dd-inventory-link">Open Product Management →</a></section>
@@ -140,11 +141,41 @@ html[data-dd-theme=dark] .dd-orders-table th,html[data-dd-theme=dark] .dd-orders
 <section class="panel"><h2>Low Stock Alerts</h2><p class="muted">Variants with 5 or fewer units available</p><div id="ddLowStock">Loading inventory...</div></section>
 </div></section>
 <nav class="dd-legacy-tabs" hidden><button class="tab active" data-tab="gadgets">＋ Add Gadget</button><button class="tab secondary" data-tab="orders">▤ Orders</button></nav>
-<section id="gadgets" class="panel"><h2>New gadget</h2><p>Create a new model with independent storage, color, prices and stock. New models appear on the storefront after saving.</p>
-<div class="row"><div class="field"><label>Brand</label><input id="brand" maxlength="40" placeholder="e.g. Apple or new brand"></div><div class="field"><label>Model</label><input id="model" maxlength="100" placeholder="e.g. Phone Model"></div></div>
-<div class="field"><label>Description</label><textarea id="description" rows="3" maxlength="1200" placeholder="Describe the gadget"></textarea></div>
-<h3>Variants</h3><div id="variants"></div><div class="row"><button class="secondary" id="addVariant">＋ Add Variant</button><button id="saveGadget">Save Gadget & Variants</button></div><p class="status" id="gadgetMsg"></p>
-<p class="muted">After saving, use the existing <a href="/admin/">Product Manager</a> to upload the gadget's main photo. Product photos are shared by all variants of one model.</p></section>
+<section id="gadgets" class="panel">
+<div class="dd-workflow-heading"><h2>Add a device</h2><a href="/admin/">Browse inventory</a></div>
+<div id="newDeviceWorkflow">
+  <section class="dd-workflow-step" data-device-step>
+    <h3 tabindex="-1">Identify the device</h3>
+    <p class="dd-workflow-help">Use the brand and model customers will see in the shop.</p>
+    <div class="dd-workflow-fields">
+      <div><label for="brand">Brand</label><input id="brand" maxlength="40" placeholder="Apple" required></div>
+      <div><label for="model">Model</label><input id="model" maxlength="100" placeholder="iPhone 16 Pro" required></div>
+      <div class="dd-workflow-full"><label for="description">Description</label><textarea id="description" rows="3" maxlength="1200" placeholder="Device details and included accessories"></textarea></div>
+    </div>
+  </section>
+  <section class="dd-workflow-step" data-device-step hidden>
+    <h3 tabindex="-1">Set variants and stock</h3>
+    <p class="dd-workflow-help">A variant has its own storage, color, price, and quantity. Choose which variants to publish on save.</p>
+    <div id="variants"></div>
+    <button class="secondary" id="addVariant" type="button">Add another variant</button>
+  </section>
+  <section class="dd-workflow-step" data-device-step hidden>
+    <h3 tabindex="-1">Add a product photo</h3>
+    <p class="dd-workflow-help">Optional. This photo is shared by all variants of the model. Use JPG, PNG, or WebP up to 5 MB.</p>
+    <label for="newDevicePhoto">Choose photo</label>
+    <input id="newDevicePhoto" type="file" accept="image/jpeg,image/png,image/webp">
+    <img id="newDevicePreview" class="dd-workflow-preview" alt="New device photo preview" hidden>
+  </section>
+  <section class="dd-workflow-step" data-device-step hidden>
+    <h3 tabindex="-1">Review the device</h3>
+    <p class="dd-workflow-help" id="devicePublishNote"></p>
+    <img id="newDeviceReviewPhoto" class="dd-workflow-preview" alt="Photo to publish with this device" hidden>
+    <div id="newDeviceSummary"></div>
+    <ul id="newDeviceVariants" class="dd-workflow-list"></ul>
+  </section>
+  <p class="dd-workflow-notice" id="gadgetMsg" role="status"></p>
+  <button type="button" id="saveGadget" hidden>Save device</button>
+</div></section>
 <section class="panel" id="manageGadgets"><div class="row space"><h2>Manage Added Gadgets</h2><button class="secondary" id="refreshGadgets" type="button">↻ Refresh</button></div><p class="muted">Hide removes a gadget from the storefront without deleting it. Delete is permanent and only available for custom gadgets without order history.</p><div id="customGadgetList" class="grid"></div><p id="manageMsg" class="status"></p></section>
 <section id="orders" class="hide">
 <div class="panel"><div class="row space"><h2>Orders Dashboard</h2><button id="refreshOrders" class="secondary">↻ Refresh</button></div><div class="row"><div class="field"><label>Find order / customer</label><input id="orderSearch" placeholder="Search reference, name, phone"></div><div class="field"><label>Fulfillment</label><select id="fulfillmentFilter"><option value="">All orders</option><option value="delivery">Delivery</option><option value="pickup">Store Pickup</option></select></div><div class="field"><label>Status</label><select id="orderFilter"><option value="">All statuses</option><option>pending</option><option>confirmed</option><option>processing</option><option>shipped</option><option>delivered</option><option>cancelled</option></select></div></div><p class="status" id="ordersMsg"></p><div id="orderList"></div></div>
@@ -154,6 +185,7 @@ html[data-dd-theme=dark] .dd-orders-table th,html[data-dd-theme=dark] .dd-orders
 <div class="row"><div class="field"><label>Gadget variant</label><select id="manualSku"></select></div><div class="field"><label>Quantity</label><input id="manualQty" type="number" min="1" max="10" value="1"></div></div>
 <div class="field"><label>Notes</label><textarea id="manualNotes" rows="2"></textarea></div><button id="saveManual">Create Manual Order</button><p class="status" id="manualMsg"></p>
 </div></section></div></main>
+<script src="/admin/device-workflow.js?v=1"></script>
 <script>
 const $=id=>document.getElementById(id);
 let orders=[],catalog=[];
@@ -161,10 +193,21 @@ const money=c=>'₱'+(Number(c||0)/100).toLocaleString('en-PH',{minimumFractionD
 const el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n};
 async function api(url,options={}){const r=await fetch(url,{credentials:'same-origin',...options});const d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');return d}
 const post=(url,data)=>api(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});
+let variantSerial = 0;
 function addVariant(){
  const div=el('div',null,'variant');
- div.innerHTML='<div class="row"><div class="field"><label>Storage / RAM</label><input class="storage" maxlength="60" placeholder="8GB / 256GB"></div><div class="field"><label>Color (optional)</label><input class="color" maxlength="60" placeholder="Black"></div></div><div class="row"><div class="field"><label>Price in PHP</label><input class="price" type="number" min="0.01" step="0.01" placeholder="0.00"></div><div class="field"><label>Stock</label><input class="stock" type="number" min="0" step="1" value="0"></div><div class="field"><label>Published</label><select class="enabled"><option value="0">Not yet</option><option value="1">Yes</option></select></div></div>';
- const b=el('button','Remove variant','secondary');b.type='button';b.onclick=()=>div.remove();div.append(b);$('variants').append(div);if(typeof syncGadgetPrices==='function')syncGadgetPrices();
+ const prefix='variant-'+ ++variantSerial;
+ div.innerHTML=`<div class="dd-workflow-fields">
+   <div><label for="${prefix}-storage">Storage / RAM</label><input id="${prefix}-storage" class="storage" maxlength="60" placeholder="8GB / 256GB" required></div>
+   <div><label for="${prefix}-color">Color (optional)</label><input id="${prefix}-color" class="color" maxlength="60" placeholder="Black"></div>
+   <div><label for="${prefix}-price">Price (PHP)</label><input id="${prefix}-price" class="price" type="number" min="0.01" max="10000000" step="0.01" required></div>
+   <div><label for="${prefix}-stock">Stock</label><input id="${prefix}-stock" class="stock" type="number" min="0" max="100000" step="1" value="0" required></div>
+   <div><label for="${prefix}-enabled">Storefront visibility</label><select id="${prefix}-enabled" class="enabled"><option value="0">Keep hidden</option><option value="1">Publish on save</option></select></div>
+ </div>`;
+ const b=el('button','Remove variant','secondary');b.type='button';b.onclick=()=>div.remove();
+ div.append(b);
+ $('variants').append(div);
+ syncGadgetPrices();
 }
 let masterLedger=[];
 $('addVariant').onclick=addVariant;addVariant();
@@ -188,15 +231,116 @@ $('brand').addEventListener('input',syncGadgetPrices);
 $('model').addEventListener('input',syncGadgetPrices);
 $('variants').addEventListener('input',e=>{if(e.target.matches('.storage,.color'))syncGadgetPrices()});
 
+const photoInput=$('newDevicePhoto');
+const photoPreview=$('newDevicePreview');
+let photoUrl, uploadedPhoto;
+function deviceMessage(text,error=false){
+ const status=$('gadgetMsg');
+ status.textContent=text;
+ status.toggleAttribute('data-error',error);
+}
+function clearPhotoPreview(){
+ if(photoUrl) URL.revokeObjectURL(photoUrl);
+ photoUrl=undefined;
+ photoPreview.removeAttribute('src');
+ photoPreview.hidden=true;
+}
+photoInput.onchange=()=>{
+ clearPhotoPreview();
+ uploadedPhoto=undefined;
+ deviceMessage('');
+ const file=photoInput.files[0];
+ if(!file)return;
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)||!file.size||file.size>5*1024*1024){
+  photoInput.value='';
+  deviceMessage('Choose a JPG, PNG, or WebP up to 5 MB.',true);
+  return;
+ }
+ photoUrl=URL.createObjectURL(file);
+ photoPreview.src=photoUrl;
+ photoPreview.hidden=false;
+};
+function deviceVariants(){
+ return [...document.querySelectorAll('#variants .variant')].map(row=>({
+   storage:row.querySelector('.storage').value.trim(),color:row.querySelector('.color').value.trim(),
+   price_centavos:Math.round(Number(row.querySelector('.price').value)*100),
+   stock:Number(row.querySelector('.stock').value),enabled:Number(row.querySelector('.enabled').value)
+ }));
+}
+const panels=[...document.querySelectorAll('[data-device-step]')];
+const newDeviceWorkflow=ddAdminDevice.steps({
+ container:$('newDeviceWorkflow'),panels,
+ labels:['Device','Variants','Photo','Review'],save:$('saveGadget'),
+ validate(index){
+  deviceMessage('');
+  for(const field of panels[index].querySelectorAll('input,select,textarea')){
+   if(!field.reportValidity())return false;
+  }
+  if(index===0&&(!$('brand').value.trim()||!$('model').value.trim())){
+   deviceMessage('Enter a brand and model.',true);
+   return false;
+  }
+  if(index===1){
+   const variants=deviceVariants();
+   const names=variants.map(item=>[item.storage,item.color].filter(Boolean).join(' / ').toLowerCase());
+   if(!variants.length||variants.length>30||variants.some(item=>!item.storage)||
+      new Set(names).size!==names.length){
+    deviceMessage('Add 1 to 30 variants with different storage or color combinations.',true);
+    return false;
+   }
+  }
+  return true;
+ },
+ review(){
+  const variants=deviceVariants();
+  const publishing=variants.filter(item=>item.enabled).length;
+  $('devicePublishNote').textContent=publishing
+   ? publishing===variants.length&&publishing===1?'This variant will be published when you save.':publishing+' of '+variants.length+' variants will be published when you save.'
+   : 'All variants will stay hidden until you activate them in Product Manager.';
+  $('saveGadget').textContent=publishing?'Save and publish':'Save hidden device';
+  const reviewPhoto=$('newDeviceReviewPhoto');
+  reviewPhoto.hidden=!photoUrl;
+  if(photoUrl)reviewPhoto.src=photoUrl;
+  else reviewPhoto.removeAttribute('src');
+  ddAdminDevice.facts($('newDeviceSummary'),[
+   ['Device',[$('brand').value.trim(),$('model').value.trim()].join(' ')],
+   ['Description',$('description').value.trim()||'None'],
+   ['Photo',photoInput.files[0]?.name||'None selected']
+  ]);
+  $('newDeviceVariants').replaceChildren(...variants.map(item=>el('li',
+   [item.storage,item.color].filter(Boolean).join(' / ')+' · '+money(item.price_centavos)
+   +' · '+item.stock+' in stock · '+(item.enabled?'Publish':'Hidden'))));
+ }
+});
+
 $('saveGadget').onclick=async()=>{
- const btn=$('saveGadget');btn.disabled=true;$('gadgetMsg').textContent='Saving...';
+ newDeviceWorkflow.busy(true);
+ let saved;
  try{
- const variants=[...document.querySelectorAll('#variants .variant')].map(v=>({storage:v.querySelector('.storage').value,color:v.querySelector('.color').value,price_centavos:Math.round(Number(v.querySelector('.price').value)*100),stock:Number(v.querySelector('.stock').value),enabled:Number(v.querySelector('.enabled').value)}));
- if(variants.some(v=>!v.storage||v.price_centavos<=0))throw Error('Each variant needs storage/RAM and positive price');
- const d=await post('/api/admin/gadgets',{brand:$('brand').value,model:$('model').value,description:$('description').value,variants});
- $('gadgetMsg').textContent='Saved '+d.name+' with '+d.variants+' variant(s)! Go to Product Manager to upload its photo.';
- $('brand').value='';$('model').value='';$('description').value='';$('variants').replaceChildren();addVariant();await loadCatalog();
- }catch(e){$('gadgetMsg').textContent=e.message}finally{btn.disabled=false}
+  if(photoInput.files[0]&&!uploadedPhoto){
+   deviceMessage('Uploading photo…');
+   const image=new FormData();
+   image.append('image',photoInput.files[0]);
+   uploadedPhoto=(await api('/api/admin/upload-image',{method:'POST',body:image})).key;
+  }
+  deviceMessage('Saving device…');
+  saved=await post('/api/admin/gadgets',{
+   brand:$('brand').value,model:$('model').value,description:$('description').value,
+   variants:deviceVariants(),image_key:uploadedPhoto
+  });
+  $('brand').value='';$('model').value='';$('description').value='';
+  photoInput.value='';uploadedPhoto=undefined;clearPhotoPreview();
+  $('variants').replaceChildren();addVariant();
+  newDeviceWorkflow.reset();
+  deviceMessage(saved.name+' saved. '+saved.variants+' variant'+(saved.variants===1?'':'s')+' added.');
+  const link=el('a',' Open in Product Manager');
+  link.href='/admin/?product='+encodeURIComponent(saved.id);
+  $('gadgetMsg').append(link);
+  await loadCatalog();
+ }catch(error){
+  if(saved)deviceMessage(saved.name+' was saved. Refresh to load the latest inventory.',true);
+  else deviceMessage(error.message,true);
+ }finally{newDeviceWorkflow.busy(false)}
 };
 async function loadCatalog(){
  const d=await api('/api/admin/products');catalog=d.products||[];
@@ -219,11 +363,12 @@ function renderCustomGadgets(){
  for(const g of groups.values()){
   const tile=el('div',null,'tile');tile.append(el('h3',g.name),el('p',g.variants.length+' variant(s) · '+(g.visible?'Visible':'Hidden'),'muted'));
   const buttons=el('div',null,'row');
+  const edit=el('a','Edit device');edit.href='/admin/?product='+encodeURIComponent(g.id);
   const toggle=el('button',g.visible?'Hide Gadget':'Show Gadget','secondary');
   const del=el('button','Delete Permanently','secondary');
   toggle.onclick=()=>manageGadget(g,g.visible?'hide':'show');
   del.onclick=()=>manageGadget(g,'delete');
-  buttons.append(toggle,del);tile.append(buttons);list.append(tile);
+  buttons.append(edit,toggle,del);tile.append(buttons);list.append(tile);
  }
 }
 async function manageGadget(g,action){

@@ -1,6 +1,8 @@
+import {productImageBucket} from '../_product-image-bucket.js';
 
 export async function onRequestGet({ params, env, request }) {
-  if (!env.IMAGES) {
+  const bucket = productImageBucket(request, env);
+  if (!bucket) {
     return new Response("Image storage unavailable", {
       status: 503
     });
@@ -19,7 +21,7 @@ export async function onRequestGet({ params, env, request }) {
 
   if(key.startsWith('vip-preview/')&&(env.VIP_TEST_MODE!=='true'||new URL(request.url).hostname!=='feature-vip-rewards-review.donedeal-51i.pages.dev'))return new Response('Not found',{status:404});
   try {
-    const object = await env.IMAGES.get(key);
+    const object = await bucket.get(key);
 
     if (!object) {
       return new Response("Image not found", {

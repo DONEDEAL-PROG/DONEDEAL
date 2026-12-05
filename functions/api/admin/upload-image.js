@@ -1,3 +1,4 @@
+import {productImageBucket} from '../_product-image-bucket.js';
 
 const encoder = new TextEncoder();
 
@@ -58,7 +59,8 @@ export async function onRequestPost({ request, env }) {
     );
   }
 
-  if (!env.IMAGES) {
+  const bucket = productImageBucket(request, env);
+  if (!bucket) {
     return Response.json(
       { error: "R2 bucket not connected" },
       { status: 503, headers }
@@ -94,7 +96,7 @@ export async function onRequestPost({ request, env }) {
 
     const key = `products/${crypto.randomUUID()}.${extension}`;
 
-    await env.IMAGES.put(key, file.stream(), {
+    await bucket.put(key, file.stream(), {
       httpMetadata: {
         contentType: file.type
       }
