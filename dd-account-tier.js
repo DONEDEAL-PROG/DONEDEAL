@@ -1,4 +1,4 @@
-(()=>{if(!['luxury-membership-cards.donedeal-51i.pages.dev','fix-profile-account-first.donedeal-51i.pages.dev','feature-vip-rewards-review.donedeal-51i.pages.dev','donedealgadgets.com','www.donedealgadgets.com'].includes(location.hostname))return;
+(()=>{if(!['feature-luxury-membership-cards.donedeal-51i.pages.dev','luxury-membership-cards.donedeal-51i.pages.dev','fix-profile-account-first.donedeal-51i.pages.dev','feature-vip-rewards-review.donedeal-51i.pages.dev','donedealgadgets.com','www.donedealgadgets.com'].includes(location.hostname))return;
 const main=document.querySelector('main'),profile=document.getElementById('compactProfile');if(!main||!profile)return;
 const style=document.createElement('style');style.textContent=`
 .dd-tier-hero{position:relative;overflow:hidden;border-radius:22px;padding:22px;margin:0 0 16px;border:1px solid #a0a0a055;background:#fff;color:#202128;box-shadow:0 8px 24px #0001}
