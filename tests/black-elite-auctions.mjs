@@ -166,6 +166,11 @@ try {
   assert.deepEqual(samePrice.map(response => response.status).sort(), [201, 409, 409, 409]);
   assert.equal((await get(id)).highest_centavos, 12000);
   assert.equal((await get(id)).highest_member_id, 'fixture-member-1');
+  await status(await bid(3, id, 11999, 30000), 409);
+  await status(await bid(3, id, 12000), 409);
+  await status(await bid(3, id, 12999), 409);
+  await status(await bid(1, id, 11999, 30000), 409);
+  assert.equal((await get(id)).highest_centavos, 12000);
   const proxyChallenger = await status(await bid(2, id, 13000, 16000), 201);
   assert.equal(proxyChallenger.leading, false);
   const notifications = (await status(await bidder(2), 200)).notifications;

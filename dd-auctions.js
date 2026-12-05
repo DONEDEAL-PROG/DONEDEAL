@@ -39,7 +39,7 @@
         Math.floor(left / 3600), Math.floor(left % 3600 / 60), left % 60
       ].map(number => String(number).padStart(2, '0')).join(':') : 'Awaiting results';
       const form = timer.closest('article').querySelector('form');
-      if (form) form.querySelector('button').disabled = !left || saving;
+      if (form) form.querySelector('button').disabled = !left || saving || Number(form.dataset.minimum) > 1000000000;
     }
   }
 
@@ -61,7 +61,15 @@
       } else {
         for (const timer of content.querySelectorAll('[data-end]')) {
           const auction = data.auctions.find(item => item.id === timer.dataset.auction);
-          if (auction) timer.dataset.end = auction.ends_at;
+          if (auction) {
+            timer.dataset.end = auction.ends_at;
+            const card = timer.closest('article');
+            paintBidSummary(auction, card.querySelector('.dd-bid-summary'));
+            const form = card.querySelector('form');
+            if (form) updateMinimum(form, minimumBid(auction));
+          } else {
+            timer.dataset.end = data.server_time;
+          }
         }
         tick();
       }
@@ -98,6 +106,19 @@
     }
   }
 
+  function minimumBid(auction) {
+    if (auction.highest_centavos == null) return auction.starting_centavos;
+    return auction.highest_centavos + (auction.leading ? 0 : auction.increment_centavos);
+  }
+
+  function updateMinimum(form, minimum) {
+    if (form.dataset.minimum === String(minimum)) return;
+    form.dataset.minimum = minimum;
+    const note = form.querySelector('.dd-bid-minimum');
+    note.textContent = minimum > 1000000000 ? 'This auction has reached the bidding limit.' : 'Minimum bid · ' + money(minimum);
+    for (const input of form.querySelectorAll('input')) input.min = String(minimum / 100);
+  }
+
   function amountField(form, label, value, required) {
     const wrapper = add(form, 'label', label);
     const input = add(wrapper, 'input');
@@ -110,7 +131,30 @@
     return input;
   }
 
+  function paintBidSummary(auction, summary) {
+    const hasBid = auction.highest_centavos != null;
+    const [label, amount, bidder] = summary.children;
+    const content = [
+      hasBid ? (auction.status === 'closed' ? 'Highest bid' : 'Current highest bid') : 'Starting bid',
+      money(auction.highest_centavos ?? auction.starting_centavos),
+      auction.bidder_alias
+        ? 'Leading bidder · ' + auction.bidder_alias + (auction.leading ? ' (you)' : '')
+        : 'No bids yet'
+    ];
+    [label, amount, bidder].forEach((element, index) => {
+      if (element.textContent !== content[index]) element.textContent = content[index];
+    });
+  }
+
   function listing(auction, card) {
+    const summary = add(card, 'div');
+    summary.className = 'dd-bid-summary';
+    summary.setAttribute('aria-live', 'polite');
+    summary.setAttribute('aria-atomic', 'true');
+    add(summary, 'span').className = 'dd-bid-label';
+    add(summary, 'strong').className = 'dd-bid-amount';
+    add(summary, 'span').className = 'dd-bid-leader';
+    paintBidSummary(auction, summary);
     if (auction.image_url === '/api/vip/auctions?photo=' + encodeURIComponent(auction.id)) {
       const image = add(card, 'img');
       image.alt = auction.title;
@@ -118,8 +162,6 @@
       image.src = auction.image_url;
     }
     add(card, 'p', auction.description);
-    add(card, 'strong', money(auction.highest_centavos ?? auction.starting_centavos));
-    add(card, 'p', auction.bidder_alias ? 'Leading bidder · ' + auction.bidder_alias : 'Starting price');
     if (auction.status === 'closed') {
       add(card, 'p', 'Closed ' + date(auction.ends_at));
       if (tab === 'Watchlist') add(card, 'button', 'Remove from watchlist').onclick = () =>
@@ -137,18 +179,30 @@
     timer.className = 'dd-auction-timer';
     timer.dataset.end = auction.ends_at;
     timer.dataset.auction = auction.id;
-    const highest = auction.highest_centavos;
-    const minimum = highest == null ? auction.starting_centavos
-      : auction.leading ? highest : highest + auction.increment_centavos;
+    const minimum = minimumBid(auction);
     if (minimum > 1000000000) return;
     const form = add(card, 'form');
+    const minimumNote = add(form, 'p');
+    minimumNote.className = 'dd-bid-minimum';
+    minimumNote.id = 'bid-minimum-' + auction.id;
     const bid = amountField(form, 'Bid amount (PHP)', minimum, true);
+    bid.setAttribute('aria-describedby', minimumNote.id);
     const maximum = amountField(form, 'Auto Bid maximum (PHP, private)', minimum, false);
+    updateMinimum(form, minimum);
     add(form, 'button', 'Place bid');
     form.onsubmit = event => {
       event.preventDefault();
       const amount = Math.round(Number(bid.value) * 100);
       const limit = maximum.value ? Math.round(Number(maximum.value) * 100) : amount;
+      const current = data.auctions.find(item => item.id === auction.id);
+      if (!current || current.ends_at <= Date.now() / 1000 + clockOffset) {
+        notice.textContent = 'This auction has closed.';
+        return;
+      }
+      if (!Number.isSafeInteger(amount) || amount < minimumBid(current)) {
+        notice.textContent = 'Enter at least ' + money(minimumBid(current)) + ' to place a bid.';
+        return;
+      }
       if (limit < amount) {
         notice.textContent = 'Your Auto Bid maximum must cover your bid.';
         return;
