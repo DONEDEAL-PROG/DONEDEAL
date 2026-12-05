@@ -8,16 +8,40 @@ let customPrices=get('ddPrices',{}), customProducts=get('ddCustomProducts',[]);
 for(const p of customProducts){if(!products.some(x=>x.id===p.id))products.push(p)}
 function price(p){return customPrices[p.id]!==undefined?Number(customPrices[p.id]):productPrice(p)}
 const originalRender=render;
-render=function(){originalRender();const budget=Number(document.getElementById('budgetFilter')?.value||0);const cards=[...document.querySelectorAll('#catalog .product')];const q=document.getElementById('search').value.toLowerCase();let shown=0;
-// Keep catalog rendering owned by the original app, then enhance each matching card.
-let all=products.filter(p=>(filter==='All'||p.brand===filter)&&(p.brand+' '+p.name+' '+p.desc+' '+p.spec).toLowerCase().includes(q));
-const sort=document.getElementById('sort').value;if(sort==='az')all.sort((a,b)=>a.name.localeCompare(b.name));if(sort==='brand')all.sort((a,b)=>a.brand.localeCompare(b.brand));
-all.forEach((p,i)=>{const el=cards[i];if(!el)return;const cost=price(p);const visible=(!onlyWishlist||wishlist.includes(p.id))&&(!budget||(cost!==null&&cost<=budget));el.style.display=visible?'':'none';if(visible)shown++;
+const budgetFilter=document.getElementById('budgetFilter');
+const useFilter=document.createElement('select');
+const filters=document.createElement('div');
+filters.style.cssText='display:flex;flex-wrap:wrap;gap:10px;margin:12px 0';
+function filterControl(label,select,options){
+ const wrap=document.createElement('label');
+ wrap.append(label+' ',select);
+ select.replaceChildren(...options.map(([value,text])=>new Option(text,value)));
+ filters.append(wrap);
+}
+const budget=budgetFilter||document.createElement('select');
+filterControl('Budget',budget,[['0','Any budget'],['15000','Up to ₱15,000'],['25000','Up to ₱25,000'],['40000','Up to ₱40,000']]);
+filterControl('Shop by use',useFilter,[['','Any use'],['gaming','Gaming'],['photos','Photos'],['everyday','Everyday'],['work','Work']]);
+document.getElementById('catalog').before(filters);
+render=function(){
+ originalRender();
+ const max=Number(budget.value);
+ const byId=new Map(products.map(product=>[product.id,product]));
+ let shown=0;
+ document.querySelectorAll('#catalog .product[data-dd-product]').forEach(el=>{
+  const p=byId.get(el.dataset.ddProduct);
+  if(!p)return;
+  const cost=price(p);
+  const available=(!max&&!useFilter.value)||variantList(p).some(([variant,amount])=>
+   liveStock[cartKey(p.id,variant)]>0&&(!max||amount<=max));
+  const visible=available&&(!onlyWishlist||wishlist.includes(p.id))&&
+   (!useFilter.value||(p.profile?.uses||[]).includes(useFilter.value));
+  el.style.display=visible?'':'none';
+  if(visible)shown++;
 const visual=el.querySelector('.visual');if(p.image&&/^https:\/\//.test(p.image)){const mini=visual.querySelector('.mini');if(mini)mini.outerHTML='<img class="productPhoto" alt="Product photo">';const image=visual.querySelector('.productPhoto');image.src=p.image;image.onerror=()=>{image.style.display='none'};}
 const wish=document.createElement('button');wish.type='button';wish.className='wishButton'+(wishlist.includes(p.id)?' on':'');wish.setAttribute('aria-label','Toggle wishlist for '+p.name);wish.textContent=wishlist.includes(p.id)?'♥':'♡';wish.onclick=()=>{wishlist=wishlist.includes(p.id)?wishlist.filter(x=>x!==p.id):[...wishlist,p.id];put('ddWishlist',wishlist);render()};visual.append(wish);
 const cp=document.createElement('button');cp.type='button';cp.className='outline compareBtn';cp.textContent=comparison.includes(p.id)?'✓ In comparison':'⇄ Compare';cp.onclick=()=>{comparison=comparison.includes(p.id)?comparison.filter(x=>x!==p.id):comparison.length<3?[...comparison,p.id]:comparison;put('ddCompare',comparison);render()};el.querySelector('.actions').append(cp);
 if(customPrices[p.id]!==undefined){const elPrice=el.querySelector('.price');elPrice.innerHTML=money(cost)+'<small>Demo selling price set in this browser</small>'}
-});document.getElementById('resultCount').textContent=shown+' products';document.getElementById('compareCount').textContent=comparison.length;document.getElementById('wishlistToggle').textContent=onlyWishlist?'♥ Show all phones':'♡ Wishlist';};
+});document.getElementById('resultCount').textContent=shown+' products';const count=document.getElementById('compareCount');if(count)count.textContent=comparison.length;const toggle=document.getElementById('wishlistToggle');if(toggle)toggle.textContent=onlyWishlist?'♥ Show all phones':'♡ Wishlist';};
 // Comparison selection must have a visible entry point to open the modal.
 const compareLauncher=document.createElement('button');
 compareLauncher.type='button';
@@ -35,11 +59,6 @@ const previousComparisonRender=render;
 render=function(){previousComparisonRender();syncCompareLauncher()};
 syncCompareLauncher();
 window.toggleWishlist=()=>{onlyWishlist=!onlyWishlist;render()};
-function compareImage(p){
-  let overrides={};
-  try{overrides=JSON.parse(localStorage.getItem('ddPhotoOverrides')||'{}')||{}}catch(_){}
-  return (typeof window.DDProductImage==='function'&&window.DDProductImage(p.id))||overrides[p.id]||p.image||'';
-}
 window.openCompare=()=>{
   closeOverlay();
   const selected=comparison.map(id=>products.find(p=>p.id===id)).filter(Boolean);
@@ -47,23 +66,55 @@ window.openCompare=()=>{
   body.replaceChildren();
   if(!selected.length){body.textContent='Choose up to three products using the Compare buttons in the catalog.'}
   else{
-    const grid=document.createElement('div');grid.className='comparePanel dd-compare-premium';
-    selected.forEach(p=>{
-      const card=document.createElement('article');card.className='compareCard';
-      const photo=document.createElement('div');photo.className='dd-compare-photo';
-      const imageUrl=compareImage(p);
-      if(imageUrl){
-        const img=document.createElement('img');img.alt=p.brand+' '+p.name;img.loading='lazy';
-        img.onerror=()=>{img.remove();photo.textContent='Product image unavailable'};
-        img.src=imageUrl;photo.append(img);
-      }else{photo.textContent='Product image unavailable'}
-      const brand=document.createElement('span');brand.className='dd-compare-brand';brand.textContent=p.brand;
-      const name=document.createElement('h3');name.textContent=p.name;
-      const specs=document.createElement('p');specs.className='dd-compare-spec';specs.textContent=p.spec||'Specifications pending';
-      const desc=document.createElement('p');desc.className='dd-compare-desc';desc.textContent=p.desc||'';
-      const priceTag=document.createElement('strong');priceTag.className='dd-compare-price';priceTag.textContent=money(price(p));
-      card.append(photo,brand,name,specs,desc,priceTag);grid.append(card);
-    });body.append(grid);
+    const label=document.createElement('label');
+    const differences=document.createElement('input');
+    differences.type='checkbox';
+    differences.disabled=selected.length<2;
+    label.append(differences,' Show differences only');
+    const scroll=document.createElement('div');
+    scroll.style.overflowX='auto';
+    const table=document.createElement('table');
+    table.className='specTable';
+    const heading=table.createTHead().insertRow();
+    heading.append(document.createElement('th'));
+    for(const product of selected){
+      const cell=document.createElement('th');
+      cell.scope='col';
+      cell.textContent=product.brand+' '+product.name;
+      cell.style.minWidth='8rem';
+      heading.append(cell);
+    }
+    const tbody=table.createTBody();
+    const rows=[
+      ['Price',product=>money(productPrice(product))],
+      ...[
+ ['condition','Condition'],['battery','Battery'],['camera','Camera'],['display','Display'],
+ ['warranty_provider','Warranty provider'],['warranty_term','Warranty coverage'],
+ ['warranty_claim','How to claim'],['delivery','Delivery'],['pickup','Pickup']
+].map(([key,title])=>[title,product=>product.profile?.[key]||'Not listed'])
+    ];
+    function paint(){
+      tbody.replaceChildren();
+      for(const [title,value] of rows){
+        const values=selected.map(value);
+        if(differences.checked&&new Set(values).size===1)continue;
+        const row=tbody.insertRow();
+        const th=document.createElement('th');
+        th.scope='row';
+        th.textContent=title;
+        row.append(th);
+        for(const text of values)row.insertCell().textContent=text;
+      }
+      if(!tbody.rows.length){
+        const cell=tbody.insertRow().insertCell();
+        cell.colSpan=selected.length+1;
+        cell.textContent='No differences in the listed details.';
+      }
+    }
+    differences.onchange=paint;
+    paint();
+    scroll.append(table);
+    body.append(label,scroll);
   }
   document.getElementById('compareOverlay').classList.add('open');
 };
@@ -75,6 +126,7 @@ document.getElementById('adminAddForm').onsubmit=e=>{e.preventDefault();const d=
 const oldDetail=detail;detail=function(id){oldDetail(id);const p=products.find(x=>x.id===id);if(!p)return;const body=document.getElementById('detailBody');if(p.image&&/^https:\/\//.test(p.image)){const visual=body.querySelector('.visual');if(visual){visual.innerHTML='<img class="detailPhoto" alt="Product photo">';visual.querySelector('img').src=p.image;}}
 if(customPrices[id]!==undefined){const el=body.querySelector('.detailPrice');if(el)el.textContent=money(price(p));const note=body.querySelector('.detailPriceNote');if(note)note.textContent='Demo selling price set in this browser; verify stock and final quotation.';}};
 // The existing cart and checkout remain clearly labeled as demos, not real orders.
-document.getElementById('budgetFilter').addEventListener('change',render);
+budget.addEventListener('change',()=>render());
+useFilter.addEventListener('change',()=>render());
 render();
 })();

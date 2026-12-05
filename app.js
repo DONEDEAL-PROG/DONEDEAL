@@ -174,6 +174,7 @@ async function loadLiveVariants() {
     // D1 is the storefront source of truth. Keep the existing product metadata
     // for known IDs, but build the visible product list from enabled D1 rows.
     const catalogProducts = new Map();
+    const profiles = data.gadget_profiles || {};
     const originalProducts = new Map(products.map(p => [p.id, p]));
     const clean = value => String(value ?? '').replace(/[<>"'`]/g, '').trim();
     const knownBrands = Object.keys(entries);
@@ -200,7 +201,8 @@ async function loadLiveVariants() {
           desc: clean(product.description) || existing?.desc || '',
           spec: existing?.spec || '',
           tag: existing?.tag || 'Available',
-          price: null
+          price: null,
+          profile: Object.hasOwn(profiles,id) ? profiles[id] : {}
         });
       }
     }
@@ -519,12 +521,48 @@ function detail(id){
  const p=products.find(x=>x.id===id);if(!p)return;
  closeOverlay();const variants=variantList(p);const selected=selectedVariant(p);
  const specRows=specsFor(p).map(([k,v])=>`<tr><th>${k}</th><td>${v}</td></tr>`).join('');
- const picker=variants.length?`<label class="storageLabel">Choose storage variant<select class="storageSelect" onchange="setDetailVariant('${p.id}',this.value)">${variants.map(([v,price])=>`<option value="${v}" ${selected&&selected[0]===v?'selected':''}>${v} — ₱${price.toLocaleString('en-PH')}</option>`).join('')}</select></label>`:'';
+ const picker=variants.length?`<label class="storageLabel">Choose storage and color<select class="storageSelect" onchange="setDetailVariant('${p.id}',this.value)">${variants.map(([v,price])=>`<option value="${v}" ${selected&&selected[0]===v?'selected':''}>${v} — ₱${price.toLocaleString('en-PH')} · ${liveStock[cartKey(p.id,v)]>0?'In stock':'Sold out'}</option>`).join('')}</select></label>`:'';
  const colorOptions=variants.filter(([v])=>ddColorMeta[cartKey(p.id,v)]);
  const swatches=colorOptions.length?`<div style="margin:16px 0"><strong>Choose color & storage</strong><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${colorOptions.map(([v])=>{const m=ddColorMeta[cartKey(p.id,v)];return `<button type="button" class="outline" data-dd-variant="${v.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}" onclick="setDetailVariant('${p.id}',this.dataset.ddVariant)" aria-pressed="${selected?.[0]===v}" style="padding:8px;border:1px solid ${selected?.[0]===v?'#ed4b8a':'#777'}"><span style="display:inline-block;width:20px;height:20px;border-radius:50%;background:${m.hex};border:1px solid #999;vertical-align:middle"></span> ${m.name} · ${m.storage}${liveStock[cartKey(p.id,v)]>0?'':' · Sold out'}</button>`}).join('')}</div></div>`:'';
  const detailImage=selected&&ddColorMeta[cartKey(p.id,selected[0])]?.image||productImages[p.id];
  const price=selected?'₱'+selected[1].toLocaleString('en-PH'):'PH SRP not confirmed';
- document.getElementById('detailBody').innerHTML=`<div class="brand">${p.brand} / ${p.tag}</div><h2 style="font-size:30px;margin:8px 0 15px">${p.name}</h2><div class="visual" style="--shade:${shades[p.brand]};height:200px;border-radius:12px">${detailImage ? `<img src="${detailImage}" alt="${p.brand} ${p.name}" style="width:100%;height:100%;object-fit:contain;position:relative;z-index:1">` : `<div class="mini"></div>`}</div><p style="color:#eee">${p.desc}</p><h3>Full product specifications</h3><table class="specTable"><tbody>${specRows}</tbody></table>${swatches}${picker}<div class="detailPrice">${price}</div><div class="dd-cashback-preview" data-cashback-cents="${selected&&liveStock[cartKey(p.id,selected[0])]>0?Math.round(selected[1]*100):0}" hidden></div><div class="detailPriceNote">${selected?`Published Philippine SRP for ${selected[0]} · <a href="${phSources[p.brand]}" target="_blank" rel="noopener">Source</a>`:'A reliable published Philippine SRP for this exact variant was not established. Request a quotation before checkout.'}</div><button class="btn" style="margin-top:18px;width:100%" onclick="add('${p.id}')">Add to Cart</button>`;
+ document.getElementById('detailBody').innerHTML=`<div class="brand">${p.brand} / ${p.tag}</div><h2 style="font-size:30px;margin:8px 0 15px">${p.name}</h2><div class="visual" style="--shade:${shades[p.brand]};height:200px;border-radius:12px">${detailImage ? `<img src="${detailImage}" alt="${p.brand} ${p.name}" style="width:100%;height:100%;object-fit:contain;position:relative;z-index:1">` : `<div class="mini"></div>`}</div><p style="color:#eee">${p.desc}</p><h3>Full product specifications</h3><table class="specTable"><tbody>${specRows}</tbody></table>${swatches}${picker}<div class="detailPrice">${price}</div><p data-dd-variant-stock>${selected?(liveStock[cartKey(p.id,selected[0])]>0?'In stock':'Sold out'):'Availability not listed'}</p><div class="dd-cashback-preview" data-cashback-cents="${selected&&liveStock[cartKey(p.id,selected[0])]>0?Math.round(selected[1]*100):0}" hidden></div><div class="detailPriceNote">${selected?`Published Philippine SRP for ${selected[0]} · <a href="${phSources[p.brand]}" target="_blank" rel="noopener">Source</a>`:'A reliable published Philippine SRP for this exact variant was not established. Request a quotation before checkout.'}</div><button class="btn" style="margin-top:18px;width:100%" onclick="add('${p.id}')">Add to Cart</button>`;
+ const body = document.getElementById('detailBody');
+ const profile = p.profile || {};
+ const rows = [
+ ['condition','Condition'],['battery','Battery'],['camera','Camera'],['display','Display'],
+ ['warranty_provider','Warranty provider'],['warranty_term','Warranty coverage'],
+ ['warranty_claim','How to claim'],['delivery','Delivery'],['pickup','Pickup']
+].filter(([key])=>profile[key]);
+ if (rows.length) {
+  const section = document.createElement('section');
+  const title = document.createElement('h3');
+  title.textContent = 'Condition, specs & warranty';
+  const list = document.createElement('dl');
+  for (const [key,label] of rows) {
+   const term = document.createElement('dt');
+   const value = document.createElement('dd');
+   term.textContent = label;
+   value.textContent = profile[key];
+   list.append(term,value);
+  }
+  section.append(title,list);
+  body.insertBefore(section,body.lastElementChild);
+ }
+ if (selected) {
+  const actions = document.createElement('p');
+  const wish = document.createElement('button');
+  wish.type = 'button';
+  wish.className = 'outline';
+  wish.dataset.ddWish = p.id;
+  wish.textContent = 'Wishlist';
+  const link = document.createElement('a');
+  link.href = '/wishlist.html';
+  link.textContent = 'Manage stock and price alerts';
+  actions.append(wish,' ',link);
+  body.append(actions);
+  window.DDExtras?.refresh();
+ }
  window.DDCashback?.refresh();document.getElementById('detailOverlay').classList.add('open');
 }
 function openCheckout(){if(!Object.keys(cart).length){alert('Add a product to your cart first.');return;} window.location.href='checkout.html';}

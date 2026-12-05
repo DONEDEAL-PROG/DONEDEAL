@@ -1,3 +1,4 @@
+import {readGadgetProfiles} from './_gadget-profiles.js';
 import {salePrice,missingCampaignTables} from './_campaigns.js';
 // Public catalog: supports both the original Done Deal schema and V2 schema.
 // All prices are read from D1; no hardcoded price fallback.
@@ -54,7 +55,9 @@ export async function onRequestGet({ env }) {
     } catch(error) {
       if(!/no such table:\s*store_variant_colors/i.test(String(error?.message||error)))throw error;
     }
-    return Response.json({ products },
+    const ids = new Set(products.map(product => product.sku.split('::')[0]));
+    const gadget_profiles = await readGadgetProfiles(env.DB, ids);
+    return Response.json({ products, gadget_profiles },
       { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Public catalog query failed:", error);
