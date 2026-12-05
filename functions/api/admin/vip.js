@@ -37,6 +37,11 @@ export async function onRequestPost({request,env}){
  await db.prepare("CREATE TABLE IF NOT EXISTS dd_vip_manual_tiers (member_id TEXT PRIMARY KEY,tier_id TEXT NOT NULL)").run();
  await db.prepare("CREATE TABLE IF NOT EXISTS dd_vip_tier_audit (id TEXT PRIMARY KEY,member_id TEXT NOT NULL,previous_tier TEXT NOT NULL,new_tier TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
  await db.prepare("CREATE TRIGGER IF NOT EXISTS dd_vip_manual_tier_guard AFTER UPDATE OF tier_id ON dd_vip_members WHEN EXISTS (SELECT 1 FROM dd_vip_manual_tiers WHERE member_id=NEW.id AND tier_id<>NEW.tier_id) BEGIN UPDATE dd_vip_members SET tier_id=(SELECT tier_id FROM dd_vip_manual_tiers WHERE member_id=NEW.id) WHERE id=NEW.id; END").run();
+ if(b.tier==='elite'){
+ if(member.tier_id==='elite')return reply({error:'Member is already Black Elite'},409);
+ await db.batch([db.prepare("UPDATE dd_vip_invitations SET status='expired' WHERE member_id=? AND status='pending' AND expires_at<=CURRENT_TIMESTAMP").bind(b.id),db.prepare("INSERT INTO dd_vip_invitations(id,member_id,invited_by,expires_at) SELECT ?,id,'admin',datetime('now','+30 days') FROM dd_vip_members WHERE id=? AND status='active' AND tier_id<>'elite' AND NOT EXISTS(SELECT 1 FROM dd_vip_invitations WHERE member_id=dd_vip_members.id AND status='pending')").bind(crypto.randomUUID(),b.id)]);
+ return reply({ok:true,invitation:true});
+ }
  const automatic=await db.prepare("SELECT id FROM dd_vip_tiers WHERE id IN ('silver','gold','platinum') AND qualifying_points <= (SELECT COALESCE(SUM(qualifying_delta),0) FROM dd_points_ledger WHERE member_id=?) ORDER BY rank DESC LIMIT 1").bind(b.id).first();
  const target=b.tier==='auto'?(automatic?.id||'silver'):b.tier;
  await db.batch([b.tier==='auto'?db.prepare('DELETE FROM dd_vip_manual_tiers WHERE member_id=?').bind(b.id):db.prepare('INSERT INTO dd_vip_manual_tiers(member_id,tier_id) VALUES(?,?) ON CONFLICT(member_id) DO UPDATE SET tier_id=excluded.tier_id').bind(b.id,target),db.prepare('UPDATE dd_vip_members SET tier_id=? WHERE id=?').bind(target,b.id),db.prepare('INSERT INTO dd_vip_tier_audit(id,member_id,previous_tier,new_tier) VALUES(?,?,?,?)').bind(crypto.randomUUID(),b.id,member.tier_id,b.tier)]);
