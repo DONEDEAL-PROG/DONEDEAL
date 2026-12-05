@@ -17,12 +17,17 @@
     return element;
   }
 
-  add(root, 'h1', 'Black Elite Bidding');
+  const title = add(root, 'h1');
+  add(title, 'span', 'Black Elite');
+  title.append(' Bidding');
   const tabs = add(root, 'nav');
+  tabs.className = 'dd-auction-tabs';
   tabs.setAttribute('aria-label', 'Auction sections');
   const notice = add(root, 'p');
+  notice.className = 'dd-auction-notice';
   notice.setAttribute('role', 'status');
   const content = add(root, 'section');
+  content.className = 'dd-auction-content';
   for (const name of ['Live', 'My Bids', 'Watchlist', 'Won Auctions', 'History', 'Notifications']) {
     const button = add(tabs, 'button', name);
     button.onclick = () => {
@@ -147,6 +152,17 @@
   }
 
   function listing(auction, card) {
+    card.className = 'dd-auction-listing';
+    const heading = add(card, 'header');
+    heading.className = 'dd-listing-heading';
+    add(heading, 'h2', auction.title);
+    const watching = data.watchlist.includes(auction.id);
+    if (auction.status !== 'closed' || tab === 'Watchlist') {
+      const watch = add(heading, 'button', watching ? 'Remove from watchlist' : 'Watch auction');
+      watch.className = 'dd-auction-watch';
+      watch.onclick = () => submit({ action: watching ? 'unwatch' : 'watch', auction_id: auction.id });
+    }
+
     const summary = add(card, 'div');
     summary.className = 'dd-bid-summary';
     summary.setAttribute('aria-live', 'polite');
@@ -155,33 +171,36 @@
     add(summary, 'strong').className = 'dd-bid-amount';
     add(summary, 'span').className = 'dd-bid-leader';
     paintBidSummary(auction, summary);
+    const media = add(card, 'div');
+    media.className = 'dd-auction-media';
     if (auction.image_url === '/api/vip/auctions?photo=' + encodeURIComponent(auction.id)) {
-      const image = add(card, 'img');
+      card.classList.add('has-photo');
+      const image = add(media, 'img');
       image.alt = auction.title;
       image.loading = 'lazy';
       image.src = auction.image_url;
     }
-    add(card, 'p', auction.description);
+    add(media, 'p', auction.description);
+    const controls = add(card, 'div');
+    controls.className = 'dd-auction-controls';
     if (auction.status === 'closed') {
-      add(card, 'p', 'Closed ' + date(auction.ends_at));
-      if (tab === 'Watchlist') add(card, 'button', 'Remove from watchlist').onclick = () =>
-        submit({ action: 'unwatch', auction_id: auction.id });
+      add(controls, 'p', 'Closed ' + date(auction.ends_at));
       return;
     }
-    const watching = data.watchlist.includes(auction.id);
-    add(card, 'button', watching ? 'Remove from watchlist' : 'Watch auction').onclick = () =>
-      submit({ action: watching ? 'unwatch' : 'watch', auction_id: auction.id });
     if (auction.starts_at > data.server_time) {
-      add(card, 'p', 'Opens ' + date(auction.starts_at));
+      add(controls, 'p', 'Opens ' + date(auction.starts_at));
       return;
     }
-    const timer = add(card, 'strong');
+    const clock = add(controls, 'div');
+    clock.className = 'dd-auction-clock';
+    add(clock, 'span', 'Time remaining');
+    const timer = add(clock, 'strong');
     timer.className = 'dd-auction-timer';
     timer.dataset.end = auction.ends_at;
     timer.dataset.auction = auction.id;
     const minimum = minimumBid(auction);
     if (minimum > 1000000000) return;
-    const form = add(card, 'form');
+    const form = add(controls, 'form');
     const minimumNote = add(form, 'p');
     minimumNote.className = 'dd-bid-minimum';
     minimumNote.id = 'bid-minimum-' + auction.id;
@@ -189,7 +208,7 @@
     bid.setAttribute('aria-describedby', minimumNote.id);
     const maximum = amountField(form, 'Auto Bid maximum (PHP, private)', minimum, false);
     updateMinimum(form, minimum);
-    add(form, 'button', 'Place bid');
+    add(form, 'button', 'Place bid').className = 'dd-place-bid';
     form.onsubmit = event => {
       event.preventDefault();
       const amount = Math.round(Number(bid.value) * 100);
@@ -238,7 +257,17 @@
       Notifications: data.notifications
     }[tab];
     content.replaceChildren();
-    if (!entries.length) add(content, 'p', 'Nothing here yet.');
+    if (!entries.length) {
+      const empty = {
+        Live: 'No auctions are open or scheduled.',
+        'My Bids': 'You haven’t placed a bid yet.',
+        Watchlist: 'You haven’t added an auction to your watchlist.',
+        'Won Auctions': 'You haven’t won an auction yet.',
+        History: 'No auctions have closed yet.',
+        Notifications: 'No auction notifications yet.'
+      };
+      add(content, 'p', empty[tab]).className = 'dd-auction-empty';
+    }
     for (const item of entries) {
       const card = add(content, 'article');
       if (tab === 'Won Auctions') {
@@ -255,11 +284,12 @@
           add(card, 'a', 'Contact DONEDEAL to arrange payment').href = '/support.html';
         }
       } else {
-        add(card, 'h2', item.title);
         if (tab === 'My Bids') {
+          add(card, 'h2', item.title);
           add(card, 'strong', money(item.amount_centavos));
           add(card, 'p', item.status === 'live' ? (item.leading ? 'Leading bidder' : 'Outbid') : 'Auction ' + item.status);
         } else if (tab === 'Notifications') {
+          add(card, 'h2', item.title);
           add(card, 'p', item.kind === 'won' ? 'You won this auction.' : 'You were outbid.');
           add(card, 'p', date(item.created_at));
           if (!item.read_at) add(card, 'button', 'Mark as read').onclick = () => submit({ action: 'read_notification', id: item.id });
