@@ -30,8 +30,11 @@ html.dd-premium-mobile .dd-auction-page #auction-root {
 #auction-root h2,
 #auction-root p { margin: 0; }
 
-#auction-root h1,
-#auction-root h2 { color: var(--elite-ink); }
+/* The auction room has a dark surface in both storefront themes. */
+#auction-root :is(h1,h2) {
+  color: var(--elite-ink) !important;
+  -webkit-text-fill-color: currentColor;
+}
 
 #auction-root h1 {
   padding: 0 0 1.25rem;
@@ -650,8 +653,12 @@ html.dd-premium-mobile .dd-auction-page #auction-root {
   text-align: center;
   pointer-events: auto;
 }
-#auction-root .dd-auction-welcome-panel h2 { color: var(--elite-gold); }
-#auction-root .dd-auction-welcome-panel p { margin-top: .65rem; }
+#auction-root .dd-auction-welcome-panel h2 { color: var(--elite-gold) !important; }
+#auction-root .dd-auction-welcome-panel p {
+  margin-top: .65rem;
+  color: var(--elite-ink) !important;
+  -webkit-text-fill-color: currentColor;
+}
 #auction-root .dd-auction-welcome-mark,
 #auction-root .dd-auction-empty-mark {
   display: block;
@@ -667,6 +674,8 @@ html.dd-premium-mobile .dd-auction-page #auction-root {
   padding: 0;
   background: transparent;
   border-color: transparent;
+  color: var(--elite-ink) !important;
+  -webkit-text-fill-color: currentColor;
   font-size: 1.5rem;
 }
 #auction-root #auction-welcome-start {
@@ -674,7 +683,8 @@ html.dd-premium-mobile .dd-auction-page #auction-root {
   margin-top: 1.4rem;
   border-color: var(--elite-gold);
   background: linear-gradient(145deg,#ffe7b9,#d8ab67);
-  color: #241409;
+  color: #241409 !important;
+  -webkit-text-fill-color: currentColor;
   font-weight: 750;
 }
 #auction-root .dd-auction-empty {
@@ -687,7 +697,7 @@ html.dd-premium-mobile .dd-auction-page #auction-root {
   background: radial-gradient(ellipse at 30% 0%, #432634, transparent 80%), #20121c;
   text-align: center;
 }
-#auction-root .dd-auction-empty h2 { color: var(--elite-gold); }
+#auction-root .dd-auction-empty h2 { color: var(--elite-gold) !important; }
 #auction-root .dd-auction-empty p { max-width: 42ch; }
 #auction-root .dd-auction-guide { margin-top: .45rem; }
 #auction-root .dd-auction-guide summary {
