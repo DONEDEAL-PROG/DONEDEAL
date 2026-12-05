@@ -1,4 +1,5 @@
 import { auctionsEnabled, settleAuctions } from '../_auctions.js';
+import { auctionPhotoResponse } from '../_auction-photo.js';
 
 const reply = (data, status = 200) => Response.json(data, {
   status, headers: { 'Cache-Control': 'no-store' }
@@ -56,7 +57,9 @@ export async function onRequest({ request, env }) {
     const member = await session(request, db);
     if (!member) return reply({ error: 'Unavailable' }, 403);
     if (request.method === 'GET') {
-      if (new URL(request.url).searchParams.get('access') === '1') return reply({ eligible: true });
+      const params = new URL(request.url).searchParams;
+      if (params.has('photo')) return await auctionPhotoResponse(db, params.get('photo'), true);
+      if (params.get('access') === '1') return reply({ eligible: true });
       return await dashboard(db, member.id);
     }
     if (request.method !== 'POST') return reply({ error: 'Method not allowed' }, 405);

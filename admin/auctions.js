@@ -22,6 +22,38 @@
   let auctions = [];
   let step = 0;
   let busy = false;
+  let photoData = null;
+
+  function paintPhoto(image, src) {
+    image.hidden = !src;
+    if (src) image.src = src;
+    else image.removeAttribute('src');
+  }
+
+  async function resizePhoto(file) {
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 20 * 1024 * 1024) {
+      throw Error('Choose a JPG, PNG, or WebP under 20 MB.');
+    }
+    const image = await createImageBitmap(file).catch(() => { throw Error('This photo could not be opened.'); });
+    try {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      for (const edge of [1200, 900, 640]) {
+        const scale = Math.min(1, edge / Math.max(image.width, image.height));
+        canvas.width = Math.max(1, Math.round(image.width * scale));
+        canvas.height = Math.max(1, Math.round(image.height * scale));
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        const preview = canvas.toDataURL('image/jpeg', 0.82);
+        const data = preview.split(',')[1];
+        if (data && atob(data).length <= 256 * 1024) return { preview, data };
+      }
+    } finally {
+      image.close();
+    }
+    throw Error('This image is too large after resizing. Try a smaller photo.');
+  }
 
   function add(parent, tag, text) {
     const element = document.createElement(tag);
@@ -104,6 +136,13 @@
       add(header, 'span', labels[displayStatus(auction)]).className = 'badge';
       const reference = auction.item_reference || auction.sku;
       if (reference) add(card, 'p', 'Item reference · ' + reference).className = 'item-note';
+      if (auction.image_url) {
+        const image = add(card, 'img');
+        image.className = 'auction-photo';
+        image.alt = auction.title;
+        image.loading = 'lazy';
+        image.src = '/api/admin/auctions?photo=' + encodeURIComponent(auction.id);
+      }
       const entries = [
         ['Opens', date(auction.starts_at)],
         ['Closes', date(auction.ends_at)],
@@ -115,6 +154,28 @@
       if (auction.winner_email) entries.push(['Winner contact', auction.winner_email]);
       facts(add(card, 'dl'), entries);
       if (auction.status === 'draft') {
+        const photoLabel = add(card, 'label', auction.image_url ? 'Replace photo' : 'Add photo');
+        photoLabel.className = 'draft-photo';
+        const photoInput = add(photoLabel, 'input');
+        photoInput.type = 'file';
+        photoInput.accept = field('photo').accept;
+        photoInput.onchange = async () => {
+          if (busy || !photoInput.files[0]) return;
+          busy = true;
+          photoInput.disabled = true;
+          try {
+            const { data } = await resizePhoto(photoInput.files[0]);
+            await api({ action: 'set_photo', id: auction.id, photo: data });
+            await load('Draft photo saved.');
+            get('manager-heading').focus();
+          } catch (error) {
+            report(error.message, true);
+          } finally {
+            photoInput.value = '';
+            photoInput.disabled = false;
+            busy = false;
+          }
+        };
         const actions = add(card, 'div');
         actions.className = 'item-actions';
         if (auction.starts_at < Date.now() / 1000) {
@@ -160,6 +221,7 @@
     get('next').textContent = ['Continue to pricing', 'Continue to schedule', 'Review draft', 'Save draft'][step];
     get('form-error').hidden = true;
     if (step === panels.length - 1) {
+      paintPhoto(get('review-photo'), photoData?.preview);
       facts(get('review'), [
         ['Product', field('title').value.trim()],
         ['Item reference', field('reference').value.trim()],
@@ -224,6 +286,29 @@
   get('refresh').onclick = () => { if (!busy) load('Auction list refreshed.'); };
   get('filter').onchange = renderList;
   get('search').oninput = renderList;
+  field('photo').onchange = async () => {
+    if (busy) return;
+    const input = field('photo');
+    const file = input.files[0];
+    photoData = null;
+    paintPhoto(get('item-photo'), null);
+    get('form-error').hidden = true;
+    if (!file) return;
+    busy = true;
+    input.disabled = true;
+    get('next').disabled = true;
+    try {
+      photoData = await resizePhoto(file);
+      paintPhoto(get('item-photo'), photoData.preview);
+    } catch (error) {
+      input.value = '';
+      showError(error.message);
+    } finally {
+      input.disabled = false;
+      get('next').disabled = false;
+      busy = false;
+    }
+  };
 
   form.onsubmit = async event => {
     event.preventDefault();
@@ -245,9 +330,11 @@
         action: 'create', title: field('title').value, item_reference: field('reference').value,
         description: field('description').value, starting_centavos: centavos('start'),
         increment_centavos: centavos('increment'), reserve_centavos: field('reserve').value ? centavos('reserve') : null,
-        starts_at: time('starts'), ends_at: time('ends')
+        starts_at: time('starts'), ends_at: time('ends'), photo: photoData?.data ?? null
       });
       form.reset();
+      photoData = null;
+      paintPhoto(get('item-photo'), null);
       showStep(0, false);
       get('search').value = '';
       get('filter').value = 'draft';

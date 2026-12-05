@@ -57,6 +57,10 @@
           </label>
           <small id="reference-help">Use an internal tag for this physical unit. Reuse the same tag if you relist it.</small>
           <label>Description<textarea name="description" rows="4" required maxlength="4000" placeholder="Condition, storage, included accessories, and any defects"></textarea></label>
+          <label for="photo">Product photo (optional)</label>
+          <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help">
+          <small id="photo-help">Choose a JPG, PNG, or WebP. Large photos are resized automatically.</small>
+          <img id="item-photo" class="auction-photo" alt="Selected product photo" hidden>
         </fieldset>
         <fieldset data-step aria-labelledby="pricing-heading" hidden>
           <h2 id="pricing-heading" tabindex="-1">Set the bid amounts</h2>
@@ -80,6 +84,7 @@
         <fieldset data-step aria-labelledby="review-heading" hidden>
           <h2 id="review-heading" tabindex="-1">Review your draft</h2>
           <p>Save the draft here, then publish it from Manage auctions when you’re ready.</p>
+          <img id="review-photo" class="auction-photo" alt="Product photo for this draft" hidden>
           <dl id="review"></dl>
         </fieldset>
         <p id="form-error" role="alert" hidden></p>

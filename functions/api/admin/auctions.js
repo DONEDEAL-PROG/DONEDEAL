@@ -1,9 +1,10 @@
 import { allowed, reply, originOK } from './_auth.js';
 import { auctionsEnabled, settleAuctions } from '../_auctions.js';
+import { auctionPhotoResponse, auctionPhotoUrl, decodeAuctionPhoto } from '../_auction-photo.js';
 
 const integer = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
 
-async function createDraft(db, body) {
+async function createDraft(db, body, photo) {
   const { title, description, starting_centavos, increment_centavos, reserve_centavos, starts_at, ends_at } = body;
   if (typeof title !== 'string' || !title.trim() || title.length > 150
     || typeof description !== 'string' || !description.trim() || description.length > 4000
@@ -26,19 +27,18 @@ async function createDraft(db, body) {
 
   const id = crypto.randomUUID();
   const draft = db.prepare(`INSERT INTO dd_auctions
-    (id,title,description,starting_centavos,increment_centavos,reserve_centavos,starts_at,ends_at,sku,item_reference)
-    VALUES(?,?,?,?,?,?,?,?,?,?)`).bind(
+    (id,title,description,starting_centavos,increment_centavos,reserve_centavos,starts_at,ends_at,sku,item_reference,image_url)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?)`).bind(
     id, title.trim(), description.trim(), starting_centavos, increment_centavos,
-    reserve_centavos ?? null, starts_at, ends_at, sku, reference || null
+    reserve_centavos ?? null, starts_at, ends_at, sku, reference || null, photo ? auctionPhotoUrl(id) : null
   );
+  const writes = [];
   if (reference) {
-    await db.batch([
-      db.prepare('INSERT INTO dd_auction_items(reference) VALUES(?) ON CONFLICT(reference) DO NOTHING').bind(reference),
-      draft
-    ]);
-  } else {
-    await draft.run();
+    writes.push(db.prepare('INSERT INTO dd_auction_items(reference) VALUES(?) ON CONFLICT(reference) DO NOTHING').bind(reference));
   }
+  writes.push(draft);
+  if (photo) writes.push(db.prepare('INSERT INTO dd_auction_photos(auction_id,content) VALUES(?,?)').bind(id, photo));
+  await db.batch(writes);
   return reply({ ok: true, id });
 }
 
@@ -49,6 +49,8 @@ export async function onRequest({ request, env }) {
 
   try {
     if (request.method === 'GET') {
+      const photoId = new URL(request.url).searchParams.get('photo');
+      if (photoId !== null) return await auctionPhotoResponse(db, photoId, false);
       await settleAuctions(db);
       const auctions = await db.prepare(`SELECT a.*,c.email AS winner_email,i.state AS item_state
         FROM dd_auctions a
@@ -65,11 +67,25 @@ export async function onRequest({ request, env }) {
     }
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== 'object' || Array.isArray(body)) return reply({ error: 'Invalid request' }, 400);
-    if (body.action === 'create') return await createDraft(db, body);
+    const photo = body.photo == null ? null : decodeAuctionPhoto(body.photo);
+    if (body.photo != null && !photo) return reply({ error: 'Choose a valid photo under 256 KB after resizing.' }, 400);
+    if (body.action === 'create') return await createDraft(db, body, photo);
     if (typeof body.id !== 'string' || !body.id || body.id.length > 128) return reply({ error: 'Invalid auction' }, 400);
 
     let result;
     switch (body.action) {
+      case 'set_photo': {
+        if (!photo) return reply({ error: 'Select a photo.' }, 400);
+        const [, update] = await db.batch([
+          db.prepare(`INSERT INTO dd_auction_photos(auction_id,content)
+            SELECT id,? FROM dd_auctions WHERE id=? AND status='draft'
+            ON CONFLICT(auction_id) DO UPDATE SET content=excluded.content`).bind(photo, body.id),
+          db.prepare(`UPDATE dd_auctions SET image_url=?
+            WHERE id=? AND status='draft' RETURNING id`).bind(auctionPhotoUrl(body.id), body.id)
+        ]);
+        result = update.results[0];
+        break;
+      }
       case 'publish':
         result = await db.prepare(`UPDATE dd_auctions SET status='live',stock_reserved=1
           WHERE id=? AND status='draft' AND starts_at>=unixepoch() RETURNING id`).bind(body.id).first();

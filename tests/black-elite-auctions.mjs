@@ -121,6 +121,7 @@ try {
   await apply('migrations/black-elite-auctions-completion.sql');
   await apply('migrations/black-elite-auctions-proxy-notifications.sql');
   await apply('migrations/black-elite-auctions-manual-items.sql');
+  await apply('migrations/black-elite-auctions-photos.sql');
   assert.equal(await query("SELECT maximum_centavos FROM dd_auction_limits WHERE auction_id='legacy'").first('maximum_centavos'), 10000);
   for (const sku of ['single', 'reserve', 'expires', 'Test-1::fixture']) {
     await query("INSERT INTO store_variants(sku,name,variant,stock,enabled,price_centavos) VALUES(?,'Test phone','Test',1,1,10000)", sku).run();
@@ -257,6 +258,27 @@ try {
   const soldDraft = (await status(await admin(manual), 200)).id;
   await status(await publish(soldDraft), 409);
   console.log('Passed manual item privacy, catalog isolation, duplicate publication race, release, and sold-unit protection');
+  const photo = Buffer.from([255, 216, 255, 224, 1, 255, 217]);
+  const photoDraft = { ...manual, item_reference: 'photo-unit', photo: photo.toString('base64') };
+  await status(await admin({ ...photoDraft, photo: 'bm90LWEtcGhvdG8=' }), 400);
+  const photoId = (await status(await admin(photoDraft), 200)).id;
+  const memberPhoto = '/bidder?photo=' + photoId;
+  assert.equal((await call(memberPhoto, cookie(1))).status, 404);
+  assert.equal((await call(memberPhoto)).status, 403);
+  const adminPhoto = await call('/admin?photo=' + photoId, adminCookie);
+  assert.equal(adminPhoto.headers.get('Content-Type'), 'image/jpeg');
+  assert.deepEqual(Buffer.from(await adminPhoto.arrayBuffer()), photo);
+  const replacement = Buffer.from([255, 216, 255, 224, 2, 255, 217]);
+  await status(await admin({ action: 'set_photo', id: photoId, photo: replacement.toString('base64') }), 200);
+  await status(await publish(photoId), 200);
+  assert.equal((await call(memberPhoto, cookie(4))).status, 403);
+  const publishedPhoto = await call(memberPhoto, cookie(1));
+  assert.equal(publishedPhoto.status, 200);
+  assert.deepEqual(Buffer.from(await publishedPhoto.arrayBuffer()), replacement);
+  assert.equal(publishedPhoto.headers.get('Cache-Control'), 'private, no-store');
+  await status(await admin({ action: 'set_photo', id: photoId, photo: photo.toString('base64') }), 409);
+  console.log('Passed photo validation, draft replacement, and member-only photo access');
+
 
   console.log('Passed concurrent settlement, reserve failure, 24-hour payment, expiry and checkout stock-write race checks');
 } finally {

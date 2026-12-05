@@ -111,6 +111,12 @@
   }
 
   function listing(auction, card) {
+    if (auction.image_url === '/api/vip/auctions?photo=' + encodeURIComponent(auction.id)) {
+      const image = add(card, 'img');
+      image.alt = auction.title;
+      image.loading = 'lazy';
+      image.src = auction.image_url;
+    }
     add(card, 'p', auction.description);
     add(card, 'strong', money(auction.highest_centavos ?? auction.starting_centavos));
     add(card, 'p', auction.bidder_alias ? 'Leading bidder · ' + auction.bidder_alias : 'Starting price');

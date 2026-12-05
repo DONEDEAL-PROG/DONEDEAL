@@ -15,6 +15,7 @@ For an empty preview, apply these files in order:
 5. `migrations/black-elite-auctions-completion.sql`
 6. `migrations/black-elite-auctions-proxy-notifications.sql`
 7. `migrations/black-elite-auctions-manual-items.sql`
+8. `migrations/black-elite-auctions-photos.sql`
 
 On a preview with existing auction tables, apply only the remaining
 auction migrations in order. Older auctions that already reserve a catalog
@@ -41,7 +42,8 @@ opening `/admin/auctions.html`. Use **New auction** to enter the item, set
 pricing, schedule bidding in Philippine time, and review the draft. Publish
 from **Manage auctions** to reserve the tagged unit. Reuse its reference if
 you relist an unsold item. Manual auction items never appear in the storefront
-catalog.
+catalog. Add a JPG, PNG, or WebP in the Item step, or add or replace a photo
+from a saved draft. Published photos are available to active Black Elite members.
 
 ## Automatic settlement
 
