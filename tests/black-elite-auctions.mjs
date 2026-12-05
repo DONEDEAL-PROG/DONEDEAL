@@ -119,6 +119,7 @@ try {
   await query("INSERT INTO dd_auction_bids(id,auction_id,member_id,amount_centavos) VALUES('legacy-bid','legacy','fixture-member-1',10000)").run();
 
   await apply('migrations/black-elite-auctions-completion.sql');
+  await apply('migrations/black-elite-auctions-proxy-notifications.sql');
   assert.equal(await query("SELECT maximum_centavos FROM dd_auction_limits WHERE auction_id='legacy'").first('maximum_centavos'), 10000);
   for (const sku of ['single', 'reserve', 'expires', 'Test-1::fixture']) {
     await query("INSERT INTO store_variants(sku,name,variant,stock,enabled,price_centavos) VALUES(?,'Test phone','Test',1,1,10000)", sku).run();
@@ -154,7 +155,12 @@ try {
   assert.deepEqual(samePrice.map(response => response.status).sort(), [201, 409, 409, 409]);
   assert.equal((await get(id)).highest_centavos, 12000);
   assert.equal((await get(id)).highest_member_id, 'fixture-member-1');
-  await status(await bid(2, id, 13000, 16000), 201);
+  const proxyChallenger = await status(await bid(2, id, 13000, 16000), 201);
+  assert.equal(proxyChallenger.leading, false);
+  const notifications = (await status(await bidder(2), 200)).notifications;
+  const proxyAlert = proxyChallenger.bid_id + ':proxy-outbid';
+  assert.equal(notifications.filter(item => item.id === proxyAlert && item.kind === 'outbid').length, 1);
+  assert.ok(!(await status(await bidder(1), 200)).notifications.some(item => item.id === proxyAlert));
   assert.equal((await get(id)).highest_member_id, 'fixture-member-1');
   await status(await bid(2, id, 17000, 24001), 201);
   assert.equal((await get(id)).highest_centavos, 17000);

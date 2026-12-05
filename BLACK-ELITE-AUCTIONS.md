@@ -13,9 +13,10 @@ For an empty preview, apply these files in order:
 3. `database/migration-vip-rewards.sql`
 4. `migrations/black-elite-auctions-preview.sql`
 5. `migrations/black-elite-auctions-completion.sql`
+6. `migrations/black-elite-auctions-proxy-notifications.sql`
 
-On a preview that already has the first auction migration, apply only the
-completion migration. Old bids remain readable. Auctions published by the
+On a preview that already has the first auction migration, apply the completion migration and then the proxy notification migration.
+If the completion migration has already been applied, apply only the proxy notification migration. Old bids remain readable. Auctions published by the
 earlier prototype have no catalog reservation. They cannot take new bids or
 award stock under the new settlement rules. Use new drafts tied to a test SKU
 to exercise publication and settlement.
