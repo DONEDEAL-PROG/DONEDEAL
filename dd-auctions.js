@@ -15,6 +15,9 @@
   const dialogCancel = get('bid-dialog-cancel');
   const dialogError = get('bid-dialog-error');
   const receipt = get('bid-receipt');
+  const broadcast = get('live-bid');
+  let broadcastTimer;
+  let queuedBroadcast;
   let pendingBid;
   let receiptTimer;
 
@@ -36,7 +39,7 @@
   notice.setAttribute('role', 'status');
   const content = add(root, 'section');
   content.className = 'dd-auction-content';
-  root.append(dialog, receipt);
+  root.append(dialog, receipt, broadcast);
   for (const name of ['Live', 'My Bids', 'Watchlist', 'Won Auctions', 'History', 'Notifications']) {
     const button = add(tabs, 'button', name);
     button.onclick = () => {
@@ -68,7 +71,9 @@
         return;
       }
       if (!response.ok) throw Error('Unable to load auctions. Retrying…');
+      const previous = data?.auctions;
       data = await response.json();
+      queueBidBroadcast(previous, data.auctions);
       clockOffset = data.server_time - Date.now() / 1000;
       const editing = content.contains(document.activeElement) && document.activeElement.matches('input');
       if (!dialog.open && !editing) {
@@ -133,8 +138,8 @@
   function updateMinimum(form, minimum) {
     if (form.dataset.minimum === String(minimum)) return;
     form.dataset.minimum = minimum;
-    const note = form.querySelector('.dd-bid-minimum');
-    note.textContent = minimum > 1000000000 ? 'This auction has reached the bidding limit.' : 'Minimum bid · ' + money(minimum);
+    const note = form.closest('.dd-auction-controls').querySelector('.dd-bid-minimum');
+    note.textContent = minimum > 1000000000 ? 'Bidding limit reached' : money(minimum);
     for (const input of form.querySelectorAll('input')) input.min = String(minimum / 100);
   }
 
@@ -167,7 +172,9 @@
 
   function listing(auction, card) {
     card.className = 'dd-auction-listing';
-    const heading = add(card, 'header');
+    const product = add(card, 'div');
+    product.className = 'dd-listing-product';
+    const heading = add(product, 'header');
     heading.className = 'dd-listing-heading';
     add(heading, 'h2', auction.title);
     const watching = data.watchlist.includes(auction.id);
@@ -177,7 +184,9 @@
       watch.onclick = () => submit({ action: watching ? 'unwatch' : 'watch', auction_id: auction.id });
     }
 
-    const summary = add(card, 'div');
+    const bidding = add(card, 'div');
+    bidding.className = 'dd-listing-bidding';
+    const summary = add(bidding, 'div');
     summary.className = 'dd-bid-summary';
     summary.setAttribute('aria-live', 'polite');
     summary.setAttribute('aria-atomic', 'true');
@@ -185,7 +194,7 @@
     add(summary, 'strong').className = 'dd-bid-amount';
     add(summary, 'span').className = 'dd-bid-leader';
     paintBidSummary(auction, summary);
-    const media = add(card, 'div');
+    const media = add(product, 'div');
     media.className = 'dd-auction-media';
     if (auction.image_url === '/api/vip/auctions?photo=' + encodeURIComponent(auction.id)) {
       card.classList.add('has-photo');
@@ -195,7 +204,7 @@
       image.src = auction.image_url;
     }
     add(media, 'p', auction.description);
-    const controls = add(card, 'div');
+    const controls = add(bidding, 'div');
     controls.className = 'dd-auction-controls';
     if (auction.status === 'closed') {
       add(controls, 'p', 'Closed ' + date(auction.ends_at));
@@ -207,19 +216,25 @@
     }
     const clock = add(controls, 'div');
     clock.className = 'dd-auction-clock';
-    add(clock, 'span', 'Time remaining');
-    const timer = add(clock, 'strong');
+    const countdown = add(clock, 'div');
+    add(countdown, 'span', 'Time remaining');
+    const timer = add(countdown, 'strong');
     timer.className = 'dd-auction-timer';
     timer.dataset.end = auction.ends_at;
     timer.dataset.auction = auction.id;
     const minimum = minimumBid(auction);
-    if (minimum > 1000000000) return;
-    const form = add(controls, 'form');
-    const minimumNote = add(form, 'p');
+    const minimumGroup = add(clock, 'div');
+    minimumGroup.id = 'bid-minimum-' + auction.id;
+    add(minimumGroup, 'span', 'Minimum bid');
+    const minimumNote = add(minimumGroup, 'strong');
     minimumNote.className = 'dd-bid-minimum';
-    minimumNote.id = 'bid-minimum-' + auction.id;
+    if (minimum > 1000000000) {
+      minimumNote.textContent = 'Bidding limit reached';
+      return;
+    }
+    const form = add(controls, 'form');
     const bid = amountField(form, 'Bid amount (PHP)', minimum, true);
-    bid.setAttribute('aria-describedby', minimumNote.id);
+    bid.setAttribute('aria-describedby', minimumGroup.id);
     const maximum = amountField(form, 'Auto Bid maximum (PHP, private)', minimum, false);
     updateMinimum(form, minimum);
     add(form, 'button', 'Place bid').className = 'dd-place-bid';
@@ -257,13 +272,71 @@
     dialogError.hidden = !message;
   }
 
+  function queueBidBroadcast(previous, current) {
+    if (!previous) return;
+    const prior = new Map(previous.map(auction => [auction.id, auction]));
+    const changed = current.filter(auction => {
+      const before = prior.get(auction.id);
+      return before && auction.bidder_alias && auction.highest_centavos != null
+        && (auction.highest_centavos !== before.highest_centavos || auction.bidder_alias !== before.bidder_alias);
+    });
+    if (!changed.length) return;
+    queuedBroadcast = changed[0];
+    playBroadcast();
+  }
+
+  function hideBroadcast() {
+    clearTimeout(broadcastTimer);
+    broadcast.hidden = true;
+    broadcast.classList.remove('dd-live-bid-exit', 'dd-live-bid-top');
+  }
+
+  function positionBroadcast() {
+    if (broadcast.hidden) return;
+    broadcast.classList.remove('dd-live-bid-top');
+    const style = getComputedStyle(broadcast);
+    const bottom = innerHeight - Number.parseFloat(style.bottom);
+    const right = innerWidth - Number.parseFloat(style.insetInlineEnd);
+    const top = bottom - broadcast.offsetHeight;
+    const left = right - broadcast.offsetWidth;
+    const overlaps = [...content.querySelectorAll('.dd-auction-controls form')].some(form => {
+      const rect = form.getBoundingClientRect();
+      return rect.top < bottom && rect.bottom > top && rect.left < right && rect.right > left;
+    });
+    if (overlaps) broadcast.classList.add('dd-live-bid-top');
+  }
+
+  window.addEventListener('scroll', positionBroadcast, { passive: true });
+  window.addEventListener('resize', positionBroadcast);
+
+  function playBroadcast() {
+    if (!queuedBroadcast || dialog.open || !receipt.hidden || !broadcast.hidden || saving) return;
+    const auction = data.auctions.find(item => item.id === queuedBroadcast.id);
+    queuedBroadcast = null;
+    if (!auction) return;
+    get('live-bid-leader').textContent = auction.bidder_alias + ' leads';
+    get('live-bid-item').textContent = auction.title;
+    get('live-bid-price').textContent = money(auction.highest_centavos);
+    broadcast.hidden = false;
+    positionBroadcast();
+    broadcastTimer = setTimeout(() => {
+      broadcast.classList.add('dd-live-bid-exit');
+      broadcastTimer = setTimeout(() => {
+        hideBroadcast();
+        playBroadcast();
+      }, 240);
+    }, 4500);
+  }
+
   function closeReceipt() {
     clearTimeout(receiptTimer);
     receipt.hidden = true;
+    playBroadcast();
   }
 
   function showReceipt({ body, title }, result) {
-    closeReceipt();
+    clearTimeout(receiptTimer);
+    hideBroadcast();
     get('bid-receipt-amount').textContent = money(body.amount_centavos);
     get('bid-receipt-item').textContent = title;
     get('bid-receipt-status').textContent = result.leading ? 'You’re leading' : 'Another bidder is leading';
@@ -273,7 +346,9 @@
   }
 
   function openBidDialog(body, title, input) {
-    closeReceipt();
+    clearTimeout(receiptTimer);
+    receipt.hidden = true;
+    hideBroadcast();
     notice.textContent = '';
     pendingBid = { body, title, input };
     dialog.returnValue = '';
@@ -299,6 +374,7 @@
     } else {
       render();
     }
+    playBroadcast();
   });
   dialogSend.onclick = async () => {
     if (!pendingBid || saving) return;

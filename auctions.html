@@ -6,9 +6,9 @@
   <title>Black Elite Bidding | DONEDEAL</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/dd-mobile-app.css">
-  <link rel="stylesheet" href="/dd-auctions.css?v=elite2">
+  <link rel="stylesheet" href="/dd-auctions.css?v=elite3">
   <script defer src="/dd-mobile-app.js"></script>
-  <script defer src="/dd-auctions.js?v=elite2"></script>
+  <script defer src="/dd-auctions.js?v=elite3"></script>
 </head>
 <body class="dd-auction-page">
   <main id="auction-root" hidden>
@@ -27,6 +27,14 @@
         <button id="bid-dialog-send" class="dd-bid-primary" type="button">Confirm bid</button>
       </div>
     </dialog>
+    <aside id="live-bid" class="dd-live-bid" aria-hidden="true" hidden>
+      <span class="dd-live-bid-tag">Live bid</span>
+      <span class="dd-live-bid-leader">
+        <span id="live-bid-leader"></span>
+        <small id="live-bid-item"></small>
+      </span>
+      <strong id="live-bid-price"></strong>
+    </aside>
     <aside id="bid-receipt" class="dd-bid-receipt" aria-label="Bid receipt" hidden>
       <div class="dd-receipt-mark" aria-hidden="true">✓</div>
       <div class="dd-receipt-content" role="status">
