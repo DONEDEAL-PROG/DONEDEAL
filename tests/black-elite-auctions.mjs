@@ -10,6 +10,7 @@ const { Miniflare } = require('miniflare');
 const { outputFiles } = await build({
   stdin: { contents: `
     import { onRequest as bidder } from './functions/api/vip/auctions.js';
+    import { onRequestGet as membership } from './functions/api/vip/membership.js';
     import { onRequest as admin } from './functions/api/admin/auctions.js';
     import { onRequestPost as checkout } from './functions/api/create-checkout.js';
     import cron from './workers/auction-settlement.js';
@@ -21,6 +22,7 @@ const { outputFiles } = await build({
           return Response.json({ ok: true });
         }
         if (path === '/checkout') return checkout({ request, env });
+        if (path === '/membership') return membership({ request, env });
         return (path === '/admin' ? admin : bidder)({ request, env });
       },
       scheduled: cron.scheduled
@@ -133,6 +135,13 @@ try {
   const authorized = await call('/bidder?access=1', cookie(1));
   assert.equal(authorized.headers.get('Cache-Control'), 'no-store');
   assert.deepEqual(await status(authorized, 200), { eligible: true });
+  await status(await call('/membership'), 401);
+  await status(await call('/membership', cookie(6)), 401);
+  await status(await call('/membership', cookie(1), undefined, { host: 'http://example.test' }), 503);
+  const memberAccount = await status(await call('/membership', cookie(1)), 200);
+  assert.equal(memberAccount.auction_preview, true);
+  assert.equal(memberAccount.membership.tier, 'elite');
+  assert.equal(memberAccount.membership.active, true);
   await status(await call('/admin', cookie(1)), 401);
   await status(await call('/admin', adminCookie + '00'), 401);
   await status(await call('/admin', adminCookie, { action: 'publish' }, { origin: 'https://example.test' }), 403);
