@@ -151,17 +151,25 @@ const liveStock = {};
 let catalogStockLoaded = false;
 
 const ddColorMeta=Object.create(null);
+let catalogRequest;
+window.DDLoadCatalog = function () {
+  if (!catalogRequest) {
+    catalogRequest = fetch("/api/catalog", {cache: "no-store"})
+      .then(response => {
+        if (!response.ok) throw new Error("Catalog unavailable");
+        return response.json();
+      })
+      .catch(error => {
+        catalogRequest = null;
+        throw error;
+      });
+  }
+  return catalogRequest;
+};
+
 async function loadLiveVariants() {
   try {
-    const response = await fetch("/api/catalog", {
-      cache: "no-store"
-    });
-
-    if (!response.ok) {
-      throw new Error("Catalog unavailable");
-    }
-
-    const data = await response.json();
+    const data = await window.DDLoadCatalog();
 
     // D1 is the storefront source of truth. Keep the existing product metadata
     // for known IDs, but build the visible product list from enabled D1 rows.
@@ -225,8 +233,6 @@ async function loadLiveVariants() {
     products = Array.from(catalogProducts.values());
     Object.assign(phVariants, liveVariants);
     catalogStockLoaded = true;
-    render();
-    if(document.getElementById("cartOverlay")?.classList.contains("open"))openCart();
 
     console.log("Done Deal catalog loaded from D1");
   } catch (error) {
@@ -256,16 +262,25 @@ let products=Object.entries(entries).flatMap(([brand,items])=>items.map((x,i)=>(
 let filter='All',cart=JSON.parse(localStorage.getItem('doneDealCart')||'{}');
 const money=p=>p==null?'PH SRP pending verification':'₱'+p.toLocaleString('en-PH');
 function render() {
-  const q = document.getElementById('search').value.toLowerCase();
+  const normalize = text => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const terms = document.getElementById('search').value.trim().split(/\s+/)
+    .map(normalize).filter(Boolean);
   const sort = document.getElementById('sort').value;
-  let data = products.filter(p =>
-    (filter === 'All' || p.brand === filter) &&
-    q.trim().split(/\s+/).every(term=>(p.brand+' '+p.name+' '+p.desc+' '+p.spec+' '+variantList(p).map(v=>v[0]).join(' ')).toLowerCase().replace(/[^a-z0-9]/g,'').includes(term.replace(/[^a-z0-9]/g,'')))
-  );
+  const data = products.filter(product => {
+    if (filter !== 'All' && product.brand !== filter) return false;
+    if (!terms.length) return true;
+    const variants = variantList(product).map(variant => variant[0]).join(' ');
+    const searchable = normalize(
+      product.brand + ' ' + product.name + ' ' + product.desc + ' ' + product.spec + ' ' + variants
+    );
+    return terms.every(term => searchable.includes(term));
+  });
   if (sort === 'az') data.sort((a,b) => a.name.localeCompare(b.name));
   if (sort === 'brand') data.sort((a,b) => a.brand.localeCompare(b.brand));
   document.getElementById('resultCount').textContent = data.length + ' products';
-  document.getElementById('catalog').innerHTML = data.map(p => `
+  document.getElementById('catalog').innerHTML = data.map(p => {
+    const inStock = variantList(p).some(variant => liveStock[cartKey(p.id, variant[0])] > 0);
+    return `
     <article class="product" data-dd-product="${p.id}">
       <div class="visual" style="--shade:${shades[p.brand]}">
         <span class="tag">${p.tag}</span>
@@ -282,11 +297,12 @@ function render() {
         <div class="price">${money(productPrice(p))}<small>Published PH SRP where verified • confirm availability</small></div>
         <div class="actions">
           <button class="outline" onclick="detail('${p.id}')">View Details</button>
-          <button class="primary" onclick="add('${p.id}')" ${variantList(p).some(v=>liveStock[cartKey(p.id,v[0])]>0)?'':'disabled'}>${variantList(p).some(v=>liveStock[cartKey(p.id,v[0])]>0)?'Add to Cart':'OUT OF STOCK'}</button>
+          <button class="primary" onclick="add('${p.id}')" ${inStock?'':'disabled'}>${inStock?'Add to Cart':'OUT OF STOCK'}</button>
         </div>
       </div>
     </article>
-  `).join('') || '<div class="empty">No phones found. Try another search.</div>';
+  `;
+  }).join('') || '<div class="empty">No phones found. Try another search.</div>';
   window.DDExtras?.refresh();
 }
 function renderBrands(){document.getElementById('brands').innerHTML=['All',...new Set(products.map(p=>p.brand))].map(b=>`<button class="chip ${filter===b?'active':''}" onclick="filter='${b}';renderBrands();render()">${b==='All'?'All Brands':b}</button>`).join('')}
@@ -532,6 +548,9 @@ document.getElementById('search').addEventListener('input',render);document.getE
 loadLiveVariants().finally(() => {
   renderBrands();
   render();
+  if (catalogStockLoaded && document.getElementById('cartOverlay')?.classList.contains('open')) {
+    openCart();
+  }
   save();
 });
 

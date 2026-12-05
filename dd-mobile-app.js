@@ -172,7 +172,20 @@ function init(){
  const field=document.getElementById('search');
  if(shop&&field){const heading=document.querySelector('#shop .sectionhead h2'),original=heading?.textContent;const paint=()=>{const q=field.value.trim();root.classList.toggle('dd-search-results',!!q);if(heading)heading.textContent=q?'Results for “'+q+'”':original};field.addEventListener('input',paint);const q=new URLSearchParams(location.search).get('search');if(q){field.value=q;field.dispatchEvent(new Event('input',{bubbles:true}));requestAnimationFrame(()=>document.getElementById('shop')?.scrollIntoView())}paint()}
  let namesPromise;
- function names(){return namesPromise||(namesPromise=fetch('/api/catalog',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(j=>[...new Set((j.products||[]).map(p=>String(p.name||p.model||'').trim()).filter(Boolean))]).catch(()=>{namesPromise=null;return []}))}
+ function names(){
+  if (!namesPromise) {
+   const catalog = typeof window.DDLoadCatalog === 'function'
+    ? window.DDLoadCatalog()
+    : fetch('/api/catalog',{cache:'no-store'}).then(response=>{
+     if (!response.ok) throw new Error('Catalog unavailable');
+     return response.json();
+    });
+   namesPromise = catalog.then(data=>[...new Set((data.products||[])
+    .map(product=>String(product.name||product.model||'').trim()).filter(Boolean))])
+    .catch(()=>{namesPromise=null;return []});
+  }
+  return namesPromise;
+ }
  const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
  for(const input of document.querySelectorAll('.dd-app-search input,.dd-desktop-search input,#search')){
  const host=input.closest('form')||input.parentElement;if(!host)continue;host.classList.add('dd-predict-wrap');const list=document.createElement('div');list.className='dd-predict-list';list.hidden=true;host.append(list);input.autocomplete='off';let revision=0;

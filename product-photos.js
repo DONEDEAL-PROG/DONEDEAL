@@ -45,6 +45,7 @@
 
     img.className = large ? 'detailPhoto' : 'productPhoto';
     img.loading = large ? 'eager' : 'lazy';
+    if (!large) img.decoding = 'async';
     img.alt = product.brand + ' ' + product.name;
     img.style.display = 'block';
     img.style.width = '100%';
@@ -63,7 +64,7 @@
       img.remove();
       fallback(visual, product);
     };
-    img.src = url;
+    if (img.getAttribute('src') !== url) img.src = url;
     if (!img.parentNode) visual.append(img);
   }
 
@@ -73,10 +74,12 @@
   }
 
   function enhance() {
-    const products = getProducts();
+    const productsById = new Map();
+    for (const product of getProducts()) {
+      if (!productsById.has(product.id)) productsById.set(product.id, product);
+    }
     document.querySelectorAll('#catalog .product').forEach(el => {
-      const id = el.getAttribute('data-dd-product');
-      const product = products.find(p => p.id === id);
+      const product = productsById.get(el.getAttribute('data-dd-product'));
       if (product) insertPhoto(el.querySelector('.visual'), product, false);
     });
   }
