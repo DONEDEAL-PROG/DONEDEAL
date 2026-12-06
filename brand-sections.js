@@ -8,10 +8,16 @@
  function groupCards(){
   const cards=[...catalog.querySelectorAll(':scope > .product')];
   if(!cards.length)return;
-  const sections=new Map();
+  const byBrand=new Map();
+  for(const card of cards){
+   if(card.style.display==='none')continue;
+   const name=card.querySelector('.brand')?.textContent.trim().toLowerCase();
+   if(!byBrand.has(name))byBrand.set(name,[]);
+   byBrand.get(name).push(card);
+  }
   const fragment=document.createDocumentFragment();
   for(const brand of order){
-   const matched=cards.filter(card=>card.querySelector('.brand')?.textContent.trim().toLowerCase()===brand.toLowerCase() && card.style.display!=='none');
+   const matched=byBrand.get(brand.toLowerCase())||[];
    if(!matched.length)continue;
    const section=document.createElement('section');section.className='dd-brand-section';section.id='brand-'+brand.toLowerCase();
    const heading=document.createElement('div');heading.className='dd-brand-heading';
@@ -20,10 +26,10 @@
    heading.append(title,count);
    const grid=document.createElement('div');grid.className='dd-brand-grid';
    matched.forEach(card=>grid.appendChild(card));
-   section.append(heading,grid);fragment.appendChild(section);sections.set(brand,true);
+   section.append(heading,grid);fragment.appendChild(section);byBrand.delete(brand.toLowerCase());
   }
   // Preserve any new brand added through future catalog updates.
-  const extras=cards.filter(card=>card.style.display!=='none' && !order.some(b=>b.toLowerCase()===card.querySelector('.brand')?.textContent.trim().toLowerCase()));
+  const extras=[...byBrand.values()].flat();
   if(extras.length){const section=document.createElement('section');section.className='dd-brand-section';const heading=document.createElement('h3');heading.textContent='Other phones';const grid=document.createElement('div');grid.className='dd-brand-grid';extras.forEach(card=>grid.appendChild(card));section.append(heading,grid);fragment.appendChild(section)}
   catalog.replaceChildren(fragment);
  }

@@ -29,7 +29,7 @@ const memberCard=document.createElement('div');
 memberCard.className='dd-welcome-member-card';
 memberCard.hidden=true;
 memberCard.setAttribute('role','img');
-memberCard.innerHTML='<span class="dd-welcome-card-brand" aria-hidden="true"><img src="/done-deal-mark.png" alt="">DONEDEAL</span><span class="dd-welcome-card-tier" aria-hidden="true"></span>';
+memberCard.innerHTML='<span class="dd-welcome-card-brand" aria-hidden="true"><img src="/mark-compact.webp" alt="">DONEDEAL</span><span class="dd-welcome-card-tier" aria-hidden="true"></span>';
 const cardTier=memberCard.querySelector('.dd-welcome-card-tier');
 section.append(copy,memberCard);
 function place(){const anchor=main.querySelector('.dd-app-menu-row')||main.querySelector('.dd-app-search');if(anchor&&anchor.nextElementSibling!==section)anchor.after(section)}const observer=new MutationObserver(place);observer.observe(main,{childList:true,subtree:true});place();
@@ -63,14 +63,14 @@ async function refresh(){
   section.hidden=true;
   try{
     const options={credentials:'same-origin',cache:'no-store'};
-    const [membershipResponse,sessionResponse]=await Promise.all([
-      fetch('/api/vip/membership',options),fetch('/api/vip/session',options)
-    ]);
+    const session=await (window.DDReadStoreSession?.()||fetch('/api/vip/session',options)
+      .then(response=>response.ok?response.json():null));
     if(n!==rev)return;
-    const [membershipData,session]=await Promise.all([
-      membershipResponse.ok?membershipResponse.json():null,
-      sessionResponse.ok?sessionResponse.json():null
-    ]);
+    let membershipData=null;
+    if(session?.vip_linked===true){
+      const response=await fetch('/api/vip/membership',options);
+      if(response.ok)membershipData=await response.json();
+    }
     if(n!==rev)return;
     const membership=membershipData?.membership;
     const active=membership?.active&&Object.hasOwn(labels,membership.tier);

@@ -73,7 +73,9 @@
       ? window.DDGetProducts() : [];
   }
 
+  let enhanced=false;
   function enhance() {
+    enhanced=true;
     const productsById = new Map();
     for (const product of getProducts()) {
       if (!productsById.has(product.id)) productsById.set(product.id, product);
@@ -141,7 +143,7 @@
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', enhance);
+    document.addEventListener('DOMContentLoaded',()=>{if(!enhanced)enhance()});
   } else {
     enhance();
   }
