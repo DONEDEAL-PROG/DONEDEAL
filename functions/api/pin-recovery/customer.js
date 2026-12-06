@@ -15,7 +15,8 @@ export async function onRequestPost({request,env}){
    const sessionResponse=await getCustomerSession({request,env});
    if(!sessionResponse.ok)return json({error:'Unable to verify your session.'},503);
    const session=await sessionResponse.json();
-   const owner=session.authenticated===true?'checkout:member:'+session.customer.id:'checkout:guest';
+   if(session.vip_linked!==true||!session.customer?.id)return json({error:'Verify your VIP email to use saved checkout details.'},401);
+   const owner='checkout:member:'+session.customer.id;
    const db=env.DB,digest=await hash(secret);
    const existing=await db.prepare('SELECT * FROM dd_pin_profiles WHERE id=?').bind(b.profile_id).first();
    if(existing&&(existing.device_hash!==digest||(await openProfile(existing.encrypted_data,env,b.profile_id)).owner!==owner))
@@ -62,7 +63,7 @@ export async function onRequestPost({request,env}){
    if(!sessionResponse.ok)return json({error:'Unable to verify your account.'},503);
    const session=await sessionResponse.json();
    const customer=session.authenticated===true?session.customer:null;
-   if(!customer&&b.action==='checkout_details'&&saved.owner==='guest-vault')return json({details:saved.records.doneDealCheckoutDetailsV1||null});
+   if(b.action==='checkout_details'&&(session.vip_linked!==true||!customer?.id))return json({error:'Verify your VIP email to use saved checkout details.'},401);
    if(!customer&&emailAction&&(!saved.owner||saved.owner==='guest-vault')){
     if(!await rate(request,env,b.action,60,3600))return json({error:'Try again later.'},429);
     return emailReset(request,env,b,null,null,p.id,saved.records);

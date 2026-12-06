@@ -71,11 +71,10 @@ function compact(){
  $('ddPremiumUnlock').hidden=!customer;
  $('ddPremiumUnlock').textContent=vault.isUnlocked()?'View private details':vault.has()?'Unlock private details':'Set up privacy PIN';
  $('importPrivate').hidden=!customer||!vault.mayImport();
- $('ddGuestPrivate').hidden=!vault.hasGuestScope();
  $('ddChangeVipEmail').hidden=!customer;
 }
 async function openPrivate(options={}){
- if((!customer&&!(options.guest&&vault.hasGuestScope()))||opening)return;
+ if(!customer||opening)return;
  const current=customer.id;
  opening=true;
  try{
@@ -88,10 +87,9 @@ async function openPrivate(options={}){
  finally{opening=false}
 }
 $('unlockPrivate').onclick=()=>openPrivate();
-$('ddGuestDetails').onclick=()=>openPrivate({guest:true});
 $('ddPremiumUnlock').onclick=()=>openPrivate();
 $('importPrivate').onclick=()=>openPrivate({importing:true});
-$('closePrivate').onclick=()=>{privateDialog.close();compact();$(customer?'unlockPrivate':'ddGuestDetails').focus()};
+$('closePrivate').onclick=()=>{privateDialog.close();compact();if(customer)$('unlockPrivate').focus()};
 $('lockPrivate').onclick=()=>vault.lock();
 
 function paintCustomer(next){
@@ -115,7 +113,7 @@ document.addEventListener('dd-verified-customer',event=>paintCustomer(event.deta
 document.addEventListener('dd-member-name',()=>compact());
 function lockedHistory(){
  const box=$('history');box.replaceChildren();
- const privateOrders=(customer||vault.hasGuestScope())?vault.summary().orders||[]:[];
+ const privateOrders=customer?vault.summary().orders||[]:[];
  const privateIds=new Set(privateOrders.map(order=>order.id));
  const byId=new Map(privateOrders.map(order=>[order.id,order]));
  for(const order of vault.orderReceipts()){

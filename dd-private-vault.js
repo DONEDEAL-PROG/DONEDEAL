@@ -13,9 +13,9 @@ const scoped=name=>name+':'+scope;
 const recordKey=()=>scoped(LEGACY_KEY);
 const publicKey=()=>scoped(LEGACY_PUBLIC);
 
-function selectCustomer(customer,allowGuest=false){
+function selectCustomer(customer){
  const id=customer?.id;
- const next=typeof id==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(id)?'member:'+id:allowGuest?'guest':null;
+ const next=typeof id==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(id)?'member:'+id:null;
  if(next===scope)return;
  epoch++;
  cancelPrompt?.(null);
@@ -29,10 +29,10 @@ async function verifiedCustomer(){
  const response=await fetch('/api/vip/session',{cache:'no-store',credentials:'same-origin'});
  if(!response.ok)throw Error('Could not verify your session. Please try again.');
  const session=await response.json();
- return session.authenticated===true?session.customer:null;
+ return session.vip_linked===true?session.customer:null;
 }
 async function init(){
- try{selectCustomer(await verifiedCustomer(),!accountPage);}
+ try{selectCustomer(await verifiedCustomer());}
  catch{selectCustomer(null);}
 }
 async function verifyScope(){
@@ -40,7 +40,7 @@ async function verifyScope(){
  const previous=epoch;
  const customer=await verifiedCustomer();
  if(previous!==epoch)throw Error('Your account changed. Please try again.');
- const expected=customer?.id?'member:'+customer.id:'guest';
+ const expected=customer?.id?'member:'+customer.id:null;
  if(expected!==scope){
   selectCustomer(null);
   location.reload();
@@ -268,7 +268,7 @@ async function syncRecovery(){
  if(!active)return;
  const revision=epoch;
  try{
-  await recoveryAPI('backup',{records:{...data},member_scope:scope?.startsWith('member:')===true,guest_scope:scope==='guest'});
+  await recoveryAPI('backup',{records:{...data},member_scope:scope?.startsWith('member:')===true});
   if(revision===epoch)localStorage.setItem(scoped('ddPinRecoveryBackedUp'),'1');
  }catch(e){
   if(revision===epoch)document.dispatchEvent(new CustomEvent('dd-vault-error',{detail:'Your PIN is saved on this device, but staff-assisted recovery backup could not be updated. '+e.message}));
@@ -298,7 +298,7 @@ async function recover(requestId,code){
  return !!result;
 }
 const CHECKOUT_DEVICE='ddCheckoutDefaultsV1';
-function hasCheckoutDetails(){return !!device(false,CHECKOUT_DEVICE)||has()||mayImport()}
+function hasCheckoutDetails(){return !!scope&&(!!device(false,CHECKOUT_DEVICE)||has()||mayImport())}
 async function checkoutDetails(){
  await verifyScope();
  const revision=epoch;
@@ -309,7 +309,6 @@ async function checkoutDetails(){
   return result.details;
  }
  if(!has()&&!mayImport())return null;
- if(scope==='guest'&&!device())return null;
  const result=await recoveryAPI('checkout_details');
  assertScope(revision);
  return result.details;
@@ -353,7 +352,7 @@ function openEmailReset(){
  const revision=epoch;
  dialog.className='dd-pin-dialog';
  dialog.setAttribute('aria-labelledby','dd-email-reset-title');
- dialog.innerHTML='<form><h2 id="dd-email-reset-title">Reset your PIN</h2><p>'+(scope==='guest'?'We’ll send a six-digit code to the email saved in your guest details.':'We’ll send a six-digit code to your VIP login email.')+'</p><label for="dd-pin-email-code" hidden>Email verification code</label><input id="dd-pin-email-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" hidden disabled><p role="status"></p><button class="dd-pin-primary" type="submit">Send email code</button> <button class="dd-pin-secondary" type="button">Cancel</button></form>';
+ dialog.innerHTML='<form><h2 id="dd-email-reset-title">Reset your PIN</h2><p>We’ll send a six-digit code to your VIP login email.</p><label for="dd-pin-email-code" hidden>Email verification code</label><input id="dd-pin-email-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" hidden disabled><p role="status"></p><button class="dd-pin-primary" type="submit">Send email code</button> <button class="dd-pin-secondary" type="button">Cancel</button></form>';
  const form=dialog.querySelector('form'),code=form.querySelector('input'),status=form.querySelector('[role=status]');
  const button=form.querySelector('[type=submit]');
  const help=document.createElement('a');
@@ -413,8 +412,6 @@ function paintResetButton(){
  if(!button)return;
  button.hidden=!scope?.startsWith('member:')||!(has()||mayImport());
  button.onclick=openEmailReset;
- const guest=document.getElementById('ddGuestResetPin');
- if(guest){guest.hidden=scope!=='guest'||!has();guest.onclick=openEmailReset}
 }
 document.addEventListener('dd-verified-customer',paintResetButton);
 document.addEventListener('dd-pin-saved',paintResetButton);
@@ -422,7 +419,6 @@ document.addEventListener('dd-pin-saved',paintResetButton);
 window.DDPrivateVault={
  storage,has,summary,init,selectCustomer,mayImport,checkoutDetails,hasCheckoutDetails,saveCheckoutDetails,forgetCheckoutDetails,orderReceipts,orderReceiptWriter,
  hasMemberScope:()=>scope?.startsWith('member:')===true,
- hasGuestScope:()=>scope==='guest',
  prompt:options=>promptPIN({allowSkip:options?.allowSkip,purpose:options?.purpose,importing:options?.importing}),
  lock,flush:()=>pending,isUnlocked:()=>active,
  recoveryRequest:async()=>{await verifyScope();return recoveryAPI('request')},
