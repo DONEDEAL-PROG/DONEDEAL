@@ -71,11 +71,10 @@ function compact(){
  $('ddPremiumUnlock').hidden=!customer;
  $('ddPremiumUnlock').textContent=vault.isUnlocked()?'View private details':vault.has()?'Unlock private details':'Set up privacy PIN';
  $('importPrivate').hidden=!customer||!vault.mayImport();
- $('ddGuestPrivate').hidden=!vault.hasGuestScope();
  $('ddChangeVipEmail').hidden=!customer;
 }
 async function openPrivate(options={}){
- if((!customer&&!(options.guest&&vault.hasGuestScope()))||opening)return;
+ if(!customer||opening)return;
  const current=customer.id;
  opening=true;
  try{
@@ -88,10 +87,9 @@ async function openPrivate(options={}){
  finally{opening=false}
 }
 $('unlockPrivate').onclick=()=>openPrivate();
-$('ddGuestDetails').onclick=()=>openPrivate({guest:true});
 $('ddPremiumUnlock').onclick=()=>openPrivate();
 $('importPrivate').onclick=()=>openPrivate({importing:true});
-$('closePrivate').onclick=()=>{privateDialog.close();compact();$(customer?'unlockPrivate':'ddGuestDetails').focus()};
+$('closePrivate').onclick=()=>{privateDialog.close();compact();if(customer)$('unlockPrivate').focus()};
 $('lockPrivate').onclick=()=>vault.lock();
 
 function paintCustomer(next){
@@ -115,8 +113,13 @@ document.addEventListener('dd-verified-customer',event=>paintCustomer(event.deta
 document.addEventListener('dd-member-name',()=>compact());
 function lockedHistory(){
  const box=$('history');box.replaceChildren();
- if(!customer){const info=document.createElement('p');info.className='muted';info.textContent='Sign in to view saved orders.';box.append(info);return}
- const orders=vault.summary().orders||[];
+ const privateOrders=customer?vault.summary().orders||[]:[];
+ const privateIds=new Set(privateOrders.map(order=>order.id));
+ const byId=new Map(privateOrders.map(order=>[order.id,order]));
+ for(const order of vault.orderReceipts()){
+  if(order&&/^DD-[0-9a-f-]{36}$/i.test(order.id)&&Array.isArray(order.items)&&!byId.has(order.id))byId.set(order.id,order);
+ }
+ const orders=[...byId.values()].sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
  const tabs=document.createElement('div');tabs.className='dd-order-tabs';const active=el('button','','My orders'),cancelled=el('button','','Cancelled');active.type=cancelled.type='button';tabs.append(active,cancelled);box.append(tabs);const list=el('div');box.append(list);
  function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n}
  const labels={pending:'Awaiting confirmation',confirmed:'Confirmed',processing:'Processing',shipped:'Shipped',delivered:'Completed',cancelled:'Cancelled'};
@@ -126,7 +129,7 @@ function lockedHistory(){
   left.append(el('h3','',Number.isNaN(date.getTime())?'Order':date.toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'})),reference);const badge=el('span','dd-order-status '+(order.status==='confirmed'||order.status==='delivered'?'is-confirmed':''),labels[order.status]||'Order placed');head.append(left,badge);card.append(head);
   for(const item of order.items||[]){const row=el('div','order-item');if(typeof item.image_key==='string'&&/^products\/[0-9a-f-]{36}\.(jpg|png|webp)$/.test(item.image_key)){const img=document.createElement('img');img.src='/api/images/'+item.image_key;img.alt=String(item.name||'Gadget');img.onerror=()=>img.remove();row.append(img)}const info=el('div');info.append(el('h3','',String(item.name||'Gadget')),el('p','muted',String(item.variant||'')+' · Qty: '+(Number(item.quantity)||1)));if(Number.isFinite(item.subtotal))info.append(el('strong','dd-order-price','₱'+(item.subtotal/100).toLocaleString('en-PH',{minimumFractionDigits:2})));row.append(info);card.append(row)}
   const actions=el('div','dd-order-card-actions'),track=el('a','dd-order-action','Track order ›'),again=el('a','dd-order-action','Shop again ›');track.href='/track-order.html?order='+encodeURIComponent(order.id||'');again.href='/shop.html';actions.append(track,again);
-  if(!order.status||['pending','confirmed'].includes(order.status)){const cancel=el('button','dd-order-cancel','Cancel order');cancel.type='button';cancel.onclick=()=>confirmCancellation(order,cancel);actions.append(cancel)}card.append(actions);list.append(card);
+  if(customer&&privateIds.has(order.id)&&(!order.status||['pending','confirmed'].includes(order.status))){const cancel=el('button','dd-order-cancel','Cancel order');cancel.type='button';cancel.onclick=()=>confirmCancellation(order,cancel);actions.append(cancel)}card.append(actions);list.append(card);
  }
  }
  async function confirmCancellation(order,trigger){

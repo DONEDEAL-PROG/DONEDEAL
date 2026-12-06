@@ -18,6 +18,7 @@ export async function openProfile(value,env,id){
 }
 export async function open(value,env,id){return (await openProfile(value,env,id)).records}
 export function ownsProfile(saved,customer){
+ if(saved.owner==='guest-vault')return !customer;
  if(!customer?.id)return false;
  if(saved.owner)return saved.owner===customer.id;
  try{
