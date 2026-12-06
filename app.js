@@ -259,7 +259,14 @@ function setDetailVariant(id,value){chosenStorage[id]=value;detail(id);}
 
 const shades={Huawei:'#d1a1a0',Samsung:'#829cdb',OPPO:'#a4c5b3',vivo:'#8aacee',Xiaomi:'#f0b381',Apple:'#c2c8d3'};
 let products=Object.entries(entries).flatMap(([brand,items])=>items.map((x,i)=>({id:brand+'-'+i,brand,name:x[0],desc:x[1],spec:x[2],tag:x[3],price:null})));
-let filter='All',cart=JSON.parse(localStorage.getItem('doneDealCart')||'{}');
+function readCart(){
+ try{
+  const value=JSON.parse(localStorage.getItem('doneDealCart')||'{}');
+  if(value&&typeof value==='object'&&!Array.isArray(value))return value;
+ }catch{}
+ return {};
+}
+let filter='All',cart=readCart();
 const money=p=>p==null?'PH SRP pending verification':'₱'+p.toLocaleString('en-PH');
 function render() {
   const normalize = text => text.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -306,7 +313,7 @@ function render() {
   window.DDExtras?.refresh();
 }
 function renderBrands(){document.getElementById('brands').innerHTML=['All',...new Set(products.map(p=>p.brand))].map(b=>`<button class="chip ${filter===b?'active':''}" onclick="filter='${b}';renderBrands();render()">${b==='All'?'All Brands':b}</button>`).join('')}
-function save(){localStorage.setItem('doneDealCart',JSON.stringify(cart));document.getElementById('cartCount').textContent='('+Object.values(cart).reduce((a,b)=>a+Number(b||0),0)+')'}
+function save(){try{localStorage.setItem('doneDealCart',JSON.stringify(cart))}catch{}document.getElementById('cartCount').textContent='('+Object.values(cart).reduce((a,b)=>a+Number(b||0),0)+')'}
 function cartKey(id,storage){return storage?id+'::'+storage:id;}
 function cartEntry(key){const [id,storage]=key.split('::');const p=products.find(x=>x.id===id);if(!p)return null;const v=variantList(p).find(x=>x[0]===storage);return {p,storage:storage||null,price:v?v[1]:null};}
 let pendingCartId=null,pendingCartStorage=null,pendingCartQty=1;
@@ -563,7 +570,7 @@ function openCheckout(){
 }
 function restoreCartRoute(){
  if(new URLSearchParams(location.search).get('cart')==='1'){
-  try{cart=JSON.parse(localStorage.getItem('doneDealCart')||'{}')||{}}catch{}
+  cart=readCart();
   openCart();
  }
 }
@@ -586,7 +593,15 @@ document.getElementById('checkoutForm')?.addEventListener('submit',e=>{
  const email=document.createElement('button');email.textContent='Open Email App';email.onclick=()=>{location.href='mailto:?subject='+encodeURIComponent('Done Deal Order Request')+'&body='+encodeURIComponent(request)};
  actions.append(copy,email);area.append(actions);
 });
-document.getElementById('search').addEventListener('input',render);document.getElementById('sort').addEventListener('change',render);
+let searchRender;
+document.getElementById('search').addEventListener('input',()=>{
+ clearTimeout(searchRender);
+ searchRender=setTimeout(()=>render(),90);
+});
+document.getElementById('sort').addEventListener('change',()=>{
+ clearTimeout(searchRender);
+ render();
+});
 loadLiveVariants().finally(() => {
   renderBrands();
   render();
