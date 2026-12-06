@@ -1,4 +1,4 @@
-(()=>{if(!['fix-restore-elite-card-and-b.donedeal-51i.pages.dev','feature-luxury-membership-ca.donedeal-51i.pages.dev','feature-luxury-membership-cards.donedeal-51i.pages.dev','luxury-membership-cards.donedeal-51i.pages.dev','fix-profile-account-first.donedeal-51i.pages.dev','feature-vip-rewards-review.donedeal-51i.pages.dev','fix-support-ticket-history-p.donedeal-51i.pages.dev','donedealgadgets.com','www.donedealgadgets.com'].includes(location.hostname))return;
+(()=>{if(!['fix-restore-elite-card-and-b.donedeal-51i.pages.dev','feature-luxury-membership-ca.donedeal-51i.pages.dev','feature-luxury-membership-cards.donedeal-51i.pages.dev','luxury-membership-cards.donedeal-51i.pages.dev','fix-profile-account-first.donedeal-51i.pages.dev','feature-vip-rewards-review.donedeal-51i.pages.dev','fix-support-ticket-history-p.donedeal-51i.pages.dev','fix-tier-settings.donedeal-51i.pages.dev','donedealgadgets.com','www.donedealgadgets.com'].includes(location.hostname))return;
 const main=document.querySelector('main'),profile=document.getElementById('compactProfile');if(!main||!profile)return;
 const style=document.createElement('style');style.textContent=`
 .dd-tier-hero{position:relative;overflow:hidden;border-radius:22px;padding:22px;margin:0 0 16px;border:1px solid #a0a0a055;background:#fff;color:#202128;box-shadow:0 8px 24px #0001}
@@ -85,6 +85,21 @@ body.dd-tier-layout[data-membership-tier=gold]{--action-top:#806025;--action-bot
 body.dd-tier-layout[data-membership-tier=platinum]{--action-top:#476781;--action-bottom:#263e58;--action-ink:#f5faff;--action-edge:#6485a1}
 body.dd-tier-layout[data-membership-tier=elite]{--action-top:#392c38;--action-bottom:#141118;--action-ink:#f9dce9;--action-edge:#967087}
 body.dd-tier-layout main #ddMembership button:not(:disabled),body.dd-tier-layout main #ddPremiumUnlock,body.dd-tier-layout main .primary,body.dd-tier-layout main .dd-tier-hero #unlockPrivate{background:linear-gradient(165deg,var(--action-top),var(--action-bottom))!important;color:var(--action-ink)!important;border:1px solid var(--action-edge)!important;box-shadow:inset 0 1px 0 #ffffff30,0 3px 8px #0002!important}
+html body.dd-tier-layout main .dd-privacy-premium :is(#importPrivate,#ddEmailResetPin){
+ min-height:44px;
+ background:linear-gradient(165deg,var(--action-top),var(--action-bottom))!important;
+ border:1px solid var(--action-edge)!important;
+ color:var(--action-ink)!important;
+ -webkit-text-fill-color:var(--action-ink)!important;
+ opacity:1;
+ font-weight:700;
+ text-decoration:none;
+ box-shadow:inset 0 1px 0 #ffffff26!important;
+}
+html body.dd-tier-layout main .dd-privacy-premium :is(#importPrivate,#ddEmailResetPin):focus-visible{
+ outline:2px solid var(--action-edge);outline-offset:3px;
+}
+
 body.dd-tier-layout .dd-account-nav button:hover,body.dd-tier-layout .dd-account-nav button[aria-current=true]{background:linear-gradient(165deg,var(--action-top),var(--action-bottom));color:var(--action-ink)}
 body.dd-tier-layout main button:focus-visible{outline-color:var(--action-edge)}
 
