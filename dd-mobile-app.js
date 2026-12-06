@@ -125,7 +125,7 @@
     if(matchMedia('(max-width:767px)').matches){
       document.documentElement.classList.add('dd-app-home-refined');
       const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href='/pwa/home-refinement.css?v=1';document.head.append(sheet);
-      const sheet2=document.createElement('link');sheet2.rel='stylesheet';sheet2.href='/pwa/fullbleed-hero.css?v=2';document.head.append(sheet2);
+      const sheet2=document.createElement('link');sheet2.rel='stylesheet';sheet2.href='/pwa/fullbleed-hero.css?v=3';document.head.append(sheet2);
       if(!document.querySelector('.dd-app-search')){
         const form=document.createElement('form');form.className='dd-app-search';form.setAttribute('role','search');
         form.innerHTML='<input type="search" aria-label="Search gadgets" placeholder="Search phones, brands, gadgets…"><button type="submit" aria-label="Search"></button>';
@@ -174,7 +174,7 @@ function init(){
  html.dd-app-storefront-v2.dd-premium-mobile.dd-compact-header .dd-app-brand-subtitle{display:none!important}
  html.dd-app-storefront-v2.dd-premium-mobile.dd-compact-header .dd-mobile-premium-header .dd-menu-trigger{top:50%!important;transform:translateY(-50%)!important}
  }`;document.head.append(style);
- const cart=document.getElementById('cartOverlay');const compact=()=>root.classList.toggle('dd-compact-header',!home||!!cart?.classList.contains('open'));compact();if(cart)new MutationObserver(compact).observe(cart,{attributes:true,attributeFilter:['class']});
+ root.classList.add('dd-compact-header');
  const field=document.getElementById('search');
  if(shop&&field){const heading=document.querySelector('#shop .sectionhead h2'),original=heading?.textContent;const paint=()=>{const q=field.value.trim();root.classList.toggle('dd-search-results',!!q);if(heading)heading.textContent=q?'Results for “'+q+'”':original};field.addEventListener('input',paint);const q=new URLSearchParams(location.search).get('search');if(q){field.value=q;field.dispatchEvent(new Event('input',{bubbles:true}));requestAnimationFrame(()=>document.getElementById('shop')?.scrollIntoView())}paint()}
  let namesPromise;

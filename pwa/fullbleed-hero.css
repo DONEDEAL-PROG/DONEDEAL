@@ -24,3 +24,11 @@ html.dd-app-home-refined.dd-premium-mobile .dd-app-brand-heading{margin-top:12px
  }
  html.dd-app-home-refined.dd-premium-mobile .dd-brand-benefits > span{min-width:0;padding:0 4px}
 }
+
+@media(max-width:767px){
+ html.dd-app-home-refined.dd-premium-mobile main#home > .dd-mobile-hero{margin-top:4px!important;margin-bottom:6px!important}
+ html.dd-app-home-refined.dd-premium-mobile main#home > .dd-mobile-hero > img{height:clamp(105px,33vw,154px)!important;object-fit:cover!important;object-position:center 54%!important}
+ html.dd-app-home-refined.dd-premium-mobile main#home .dd-mobile-hero-content{padding-bottom:7px!important}
+ html.dd-app-home-refined.dd-premium-mobile main#home .dd-mobile-hero-content small{display:none!important}
+ html.dd-app-home-refined.dd-premium-mobile main#home .dd-app-brand-heading{margin-top:4px!important}
+}
