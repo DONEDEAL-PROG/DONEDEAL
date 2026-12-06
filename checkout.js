@@ -22,7 +22,7 @@ function showAddress(){summary($('addressSummary'),[$('name').value,$('address')
 function editContact(){ $('checkoutSavedStatus').hidden=true; if($('useDefaultDetails'))$('useDefaultDetails').hidden=false; $('contactFields').hidden=false;$('contactSummary').hidden=true;$('editContact').hidden=true;$('name').focus() }
 function editAddress(clear=false){$('addressFields').hidden=false;$('addressSummary').hidden=true;$('editAddress').hidden=true;$('differentAddress').hidden=true;if(clear)addressKeys.forEach(k=>$(k).value='');$('address').focus()}
 function updateFulfillment(){const delivery=fulfillment()==='delivery';$('deliverySection').hidden=!delivery;$('pickupNote').hidden=delivery;addressKeys.forEach(k=>{$(k).required=delivery;$(k).disabled=!delivery});$('feeLabel').textContent=delivery?'Delivery fee':'Pickup';$('feeValue').textContent=delivery?'To be confirmed':'To be arranged';$('shippingNote').textContent=delivery?'Shipping is not included. Our team will confirm the delivery fee before dispatch.':'Pickup time and location will be confirmed by our team.';$('paymentMethod').options[0].textContent=delivery?'Cash on delivery':'Pay at pickup'}
-function restoreDetails(raw=vaultStorage.getItem(savedKey),unlocked=true){try{const value=JSON.parse(raw||'null');if(!validSaved(value))return false;saved=value;contactKeys.forEach(k=>$(k).value=value.contact[k]);if(addressValid(value.address)){addressKeys.forEach(k=>$(k).value=value.address[k]);showAddress()}if(['pickup','delivery'].includes(value.fulfillment))document.querySelector(`input[name="fulfillment"][value="${value.fulfillment}"]`).checked=true;$('paymentMethod').value='cod';$('remember').checked=unlocked;$('forget').hidden=!unlocked;showContact();$('welcome').textContent='Your details are ready. Review your order below.';return true}catch{return false}}
+function restoreDetails(raw=vaultStorage.getItem(savedKey),unlocked=true){try{const value=JSON.parse(raw||'null');if(!validSaved(value))return false;saved=value;contactKeys.forEach(k=>$(k).value=value.contact[k]);if(addressValid(value.address)){addressKeys.forEach(k=>$(k).value=value.address[k]);showAddress()}if(['pickup','delivery'].includes(value.fulfillment))document.querySelector(`input[name="fulfillment"][value="${value.fulfillment}"]`).checked=true;$('paymentMethod').value='cod';$('remember').checked=unlocked;$('forget').hidden=!unlocked;showContact();return true}catch{return false}}
 async function saveDetails(){
  if(!$('remember').checked)return;
  const address=fields(addressKeys);
@@ -43,19 +43,43 @@ const voucherInput=$('ddVoucherPreview'),voucherButton=voucherInput.nextElementS
 const voucherPreview=['feature-vip-rewards-review.donedeal-51i.pages.dev','donedealgadgets.com','www.donedealgadgets.com'].includes(location.hostname);
 let walletSelect=null;function clearVoucher(){if(walletSelect)walletSelect.value='';voucherVersion++;appliedVoucher=null;voucherPending=false;if(voucherPreview){voucherButton.disabled=false;voucherNote.textContent='Apply your voucher again after changing the cart or code.'}if(quote)$('total').textContent=$('mobileTotal').textContent=money(quote.total);updateSubmit()}
 const cashback=document.createElement('div');cashback.className='dd-cashback-preview checkout-rewards';cashback.hidden=true;$('total').parentElement.after(cashback);
-function paintProgress(){
- const validContact=contactKeys.every(key=>$(key).checkValidity());
- const validDelivery=fulfillment()!=='delivery'||addressKeys.every(key=>$(key).checkValidity());
- const current=validContact?(validDelivery?2:1):0;
- document.querySelectorAll('.checkout-progress a').forEach((link,index)=>{
-  if(index===current)link.setAttribute('aria-current','step');
-  else link.removeAttribute('aria-current');
-  link.classList.toggle('complete',index<current);
-  link.firstElementChild.textContent=index<current?'✓':String(index+1);
+let checkoutStep=0;
+function showCheckoutStep(step){
+ checkoutStep=step;
+ $('checkoutDetails').hidden=step!==0;
+ $('checkout-review').hidden=step!==1;
+ $('checkoutForm').hidden=step===2;
+ $('success').hidden=step!==2;
+ $('welcome').textContent=[
+  'Enter your contact and fulfillment details.',
+  'Review your gadgets, apply any voucher, and place your order request.',
+  'Your order request is ready to track.'
+ ][step];
+ document.querySelectorAll('.checkout-progress .checkout-step').forEach((indicator,index)=>{
+  if(index===step)indicator.setAttribute('aria-current','step');
+  else indicator.removeAttribute('aria-current');
+  indicator.classList.toggle('complete',index<step);
+  indicator.firstElementChild.textContent=index<step?'✓':String(index+1);
  });
+ const target=[$('checkout-contact').querySelector('h2'),$('reviewTitle'),$('success')][step];
+ target.tabIndex=-1;
+ target.focus({preventScroll:true});
+ window.scrollTo({top:0,behavior:'instant'});
 }
-$('checkoutForm').addEventListener('input',paintProgress);
-function updateSubmit(){ paintProgress();$('pay').disabled=!quote||submitting||completed||voucherPending;cashback.dataset.cashbackCents=String(quote&&!voucherPending&&!completed?(appliedVoucher?.expected_total??quote.total):0);window.DDCashback?.paint(cashback); }
+
+function validateDetails(){
+ const keys=fulfillment()==='delivery'?[...contactKeys,...addressKeys]:contactKeys;
+ const invalid=keys.find(key=>!$(key).checkValidity());
+ if(!invalid)return true;
+ if(checkoutStep!==0)showCheckoutStep(0);
+ if(contactKeys.includes(invalid)&&$('contactFields').hidden)editContact();
+ if(addressKeys.includes(invalid)&&$('addressFields').hidden)editAddress();
+ $(invalid).reportValidity();
+ return false;
+}
+
+$('backToDetails').addEventListener('click',()=>showCheckoutStep(0));
+function updateSubmit(){$('pay').disabled=!quote||submitting||completed||voucherPending;cashback.dataset.cashbackCents=String(quote&&!voucherPending&&!completed?(appliedVoucher?.expected_total??quote.total):0);window.DDCashback?.paint(cashback); }
 if(voucherPreview){
  voucherInput.disabled=false;voucherInput.placeholder='Enter VIP voucher code';voucherButton.disabled=false;voucherButton.textContent='Apply voucher';
  voucherNote.textContent='Voucher is reserved only when your order is saved.';
@@ -88,11 +112,16 @@ function requireVip(response){
 }
 async function loadQuote(){const request=++requestNumber;quote=null;updateSubmit();$('total').textContent=$('mobileTotal').textContent='—';$('quoteStatus').className='muted';const chosen=items();if(!chosen.length){$('quoteStatus').textContent='Select at least one gadget to place an order.';return}$('quoteStatus').textContent='Checking prices and availability…';try{const r=await fetch('/api/quote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:chosen})});if(requireVip(r))return;const d=await r.json();if(!r.ok)throw Error(d.error||'Unable to check prices and stock.');if(request!==requestNumber||completed)return;quote=d;$('total').textContent=$('mobileTotal').textContent=money(d.total);$('quoteStatus').textContent='Prices and availability checked.';renderCart();updateSubmit()}catch(e){if(request!==requestNumber)return;$('quoteStatus').textContent=e.message;$('quoteStatus').className='error';updateSubmit()}}
 function refresh(){if(submitting||completed)return;clearVoucher();quote=null;renderCart();loadQuote()}
-async function submitOrder(e){e.preventDefault();if(submitting||completed||!quote||voucherPending)return;if(!$('checkoutForm').checkValidity()){if(contactKeys.some(k=>!$(k).checkValidity()))editContact();if(fulfillment()==='delivery'&&addressKeys.some(k=>!$(k).checkValidity()))editAddress();$('checkoutForm').reportValidity();return}
+async function submitOrder(e){
+e.preventDefault();
+if(submitting||completed)return;
+if(!validateDetails())return;
+if(checkoutStep===0){showCheckoutStep(1);return}
+if(!quote||voucherPending||!$('consent').reportValidity())return;
 if($('paymentMethod').value!=='cod'){$('status').textContent='Online payments are coming soon. Please choose cash on delivery or pay at pickup.';return}
 const writeReceipt=DDPrivateVault.orderReceiptWriter();
 const submittedItems=items(),customer=fields([...contactKeys,...addressKeys]);if(fulfillment()==='pickup')addressKeys.forEach(k=>customer[k]='');submitting=true;updateSubmit();$('checkoutForm').setAttribute('aria-busy','true');$('status').className='muted';$('status').textContent='Submitting your order request…';$('pay').textContent='Submitting…';const controls=[...$('checkoutForm').querySelectorAll('input,select,textarea,button')],disabled=controls.map(el=>el.disabled);controls.forEach(el=>el.disabled=true);
-try{const r=await fetch('/api/create-checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:submittedItems,customer,fulfillment:fulfillment(),payment_method:$('paymentMethod').value,...(appliedVoucher||{})})});if(requireVip(r))return;const d=await r.json();if(!r.ok)throw Error(d.error||'Your order could not be saved.');recordOrder(d,customer,writeReceipt);try{await saveDetails()}catch{ $('copyStatus').textContent='Order submitted. Your checkout details could not be saved for next time.'; }for(const item of submittedItems)delete cart[item.sku];storeCart();completed=true;$('checkoutForm').hidden=true;$('success').hidden=false;renderConfirmation(d,customer);$('trackOrder').href='track-order.html?order='+encodeURIComponent(d.order_id||'');$('success').focus();window.scrollTo({top:0,behavior:'smooth'})}catch(e){$('status').textContent=e.message;$('status').className='error'}finally{submitting=false;controls.forEach((el,i)=>el.disabled=disabled[i]);$('checkoutForm').removeAttribute('aria-busy');$('pay').textContent='Place order request';if(!completed){updateFulfillment();refresh()}updateSubmit()}}
+try{const r=await fetch('/api/create-checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:submittedItems,customer,fulfillment:fulfillment(),payment_method:$('paymentMethod').value,...(appliedVoucher||{})})});if(requireVip(r))return;const d=await r.json();if(!r.ok)throw Error(d.error||'Your order could not be saved.');recordOrder(d,customer,writeReceipt);try{await saveDetails()}catch{ $('copyStatus').textContent='Order submitted. Your checkout details could not be saved for next time.'; }for(const item of submittedItems)delete cart[item.sku];storeCart();completed=true;renderConfirmation(d,customer);$('trackOrder').href='track-order.html?order='+encodeURIComponent(d.order_id||'');showCheckoutStep(2)}catch(e){$('status').textContent=e.message;$('status').className='error'}finally{submitting=false;controls.forEach((el,i)=>el.disabled=disabled[i]);$('checkoutForm').removeAttribute('aria-busy');$('pay').textContent='Place order request';if(!completed){updateFulfillment();refresh()}updateSubmit()}}
 $('checkoutForm').addEventListener('submit',submitOrder);
 // Reveal collapsed details before native validation focuses an invalid field.
 $('checkoutForm').addEventListener('invalid',e=>{if(contactKeys.includes(e.target.id)){$('contactFields').hidden=false;$('contactSummary').hidden=true;$('editContact').hidden=true}if(addressKeys.includes(e.target.id)){$('addressFields').hidden=false;$('addressSummary').hidden=true;$('editAddress').hidden=true}},true);
