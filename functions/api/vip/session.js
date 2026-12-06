@@ -5,8 +5,8 @@ export function token(req){const values=(req.headers.get('Cookie')||'').split(';
 async function hash(v){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(v))),b=>b.toString(16).padStart(2,'0')).join('')}
 export async function onRequestGet({request,env}){
  try{const v=token(request);if(!v)return reply({authenticated:false});
- const row=await env.DB.prepare('SELECT c.id,c.email FROM dd_customer_sessions s JOIN dd_customer_identities c ON c.id=s.customer_id WHERE s.token_hash=? AND s.expires_at>?').bind(await hash(v),Math.floor(Date.now()/1000)).first();
- return row?reply({authenticated:true,customer:{id:row.id,email:row.email}}):reply({authenticated:false});
+ const row=await env.DB.prepare(`SELECT c.id,c.email,EXISTS(SELECT 1 FROM dd_vip_members m WHERE m.identity_subject=c.id AND m.status=\'active\') AS vip_linked FROM dd_customer_sessions s JOIN dd_customer_identities c ON c.id=s.customer_id WHERE s.token_hash=? AND s.expires_at>?`).bind(await hash(v),Math.floor(Date.now()/1000)).first();
+ return row?reply({authenticated:true,vip_linked:row.vip_linked===1,customer:{id:row.id,email:row.email}}):reply({authenticated:false});
  }catch{return reply({error:'Customer session unavailable'},503)}
 }
 export async function onRequestPost({request,env}){

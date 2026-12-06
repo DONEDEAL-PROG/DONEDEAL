@@ -1,9 +1,15 @@
+import {onRequestGet as getSession,token as customerToken} from './vip/session.js';
 import {vipEnabled,vipVouchersEnabled} from './_vip-feature-gate.js';
 import {json,err,priceCart,sameOrigin} from './_shared.js';
 export async function onRequestPost({request,env}){
  if(!sameOrigin(request))return err('Origin not allowed',403);
  if(!env.DB)return err('Store database not configured',503);
  try{
+  const auth=await getSession({request,env});
+  if(!auth.ok)return err('Unable to verify VIP access. Try again.',503);
+  const session=await auth.json();
+  if(!session.vip_linked)return err('Link your email to a VIP account to check out.',401);
+  const sessionHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(customerToken(request)))),x=>x.toString(16).padStart(2,'0')).join('');
   const b=await request.json(),c=b.customer||{};
   if(typeof c.name!=='string'||!c.name.trim()||c.name.length>120||typeof c.phone!=='string'||!c.phone.trim()||c.phone.length>30||typeof c.email!=='string'||c.email.length>160)return err('Complete your contact details');
   if(c.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email))return err('Invalid email');
@@ -48,6 +54,11 @@ export async function onRequestPost({request,env}){
    }
   }
   await env.DB.batch([
+   // Fail the entire transaction if sign-out or a membership change races this checkout.
+   env.DB.prepare(`SELECT CASE WHEN EXISTS (
+    SELECT 1 FROM dd_customer_sessions s JOIN dd_vip_members m ON m.identity_subject=s.customer_id
+    WHERE s.token_hash=? AND s.expires_at>CAST(strftime('%s','now') AS INTEGER) AND m.status='active'
+   ) THEN 1 ELSE json('VIP session no longer valid') END`).bind(sessionHash),
    ...quote.items.map(item=>env.DB.prepare(`UPDATE store_variants SET stock=CASE WHEN enabled=1 AND NOT EXISTS (SELECT 1 FROM store_gadget_visibility AS g WHERE g.product_id=substr(store_variants.sku,1,instr(store_variants.sku,'::')-1) AND g.enabled=0) THEN stock-? ELSE -1 END WHERE sku=?`).bind(item.quantity,item.sku)),
    env.DB.prepare('INSERT INTO store_orders(id,status,total_centavos,customer_json,items_json,created_at) VALUES(?,?,?,?,?,?)').bind(id,'pending',net,JSON.stringify(c),JSON.stringify(quote.items),new Date().toISOString()),
    env.DB.prepare(`INSERT INTO store_order_meta(order_id,source,fulfillment,payment_method,payment_status,shipping_note) VALUES(?,'website',?,?,'unpaid',?)`).bind(id,b.fulfillment,b.payment_method,b.fulfillment==='delivery'?'Shipping fee to be confirmed before dispatch':'Pickup time and location to be confirmed'),
