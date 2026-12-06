@@ -16,15 +16,19 @@ const passwordLogin=document.createElement('form');
 passwordLogin.hidden=true;
 passwordLogin.innerHTML='<label for="ddLoginUsername">Username</label><input id="ddLoginUsername" autocomplete="username" maxlength="30" required><label for="ddLoginPassword">Password</label><input id="ddLoginPassword" type="password" autocomplete="current-password" maxlength="256" required><button type="submit">Log in</button><button type="button" class="dd-vip-recovery"><span><strong>Forgot your password?</strong><small>Log in with an email code</small></span><span aria-hidden="true">→</span></button>';
 const setup=document.createElement('form');
-setup.hidden=true;
-setup.innerHTML='<h4>Set up your login</h4><p>Choose a username and password for next time.</p><label for="ddSetUsername">Username</label><input id="ddSetUsername" autocomplete="username" minlength="4" maxlength="30" pattern="[a-zA-Z0-9_]{4,30}" required aria-describedby="ddUsernameHint"><small id="ddUsernameHint">4–30 letters, numbers, or underscores.</small><label for="ddSetPassword">New password</label><input id="ddSetPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required aria-describedby="ddPasswordHint"><small id="ddPasswordHint">At least 8 characters and one special character.</small><button type="submit">Save username and password</button><button class="dd-vip-text-action" type="button">Continue without changing password</button>';
+const setupDialog=document.createElement('dialog');
+setupDialog.className='dd-credentials-dialog';
+setupDialog.setAttribute('aria-labelledby','ddCredentialsTitle');
+setup.innerHTML='<h2 id="ddCredentialsTitle">Set up your login</h2><p>Choose a username and password for next time.</p><label for="ddSetUsername">Username</label><input id="ddSetUsername" autocomplete="username" minlength="4" maxlength="30" pattern="[a-zA-Z0-9_]{4,30}" required aria-describedby="ddUsernameHint"><small id="ddUsernameHint">4–30 letters, numbers, or underscores.</small><label for="ddSetPassword">New password</label><input id="ddSetPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required aria-describedby="ddPasswordHint"><small id="ddPasswordHint">At least 8 characters and one special character.</small><p class="dd-credentials-status" role="status" aria-live="polite"></p><button type="submit">Save username and password</button><button class="dd-vip-text-action" type="button">Continue without changing password</button>';
 const manage=document.createElement('button');
 manage.type='button';
 manage.className='dd-vip-text-action';
 manage.textContent='Set or change username and password';
 manage.hidden=true;
 form.before(controls,passwordLogin);
-form.after(setup);
+setupDialog.append(setup);
+document.body.append(setupDialog);
+const setupStatus=setup.querySelector('[role=status]');
 logout.after(manage);
 function clearCode(){
  challenge=null;email.readOnly=false;box.hidden=true;code.disabled=true;code.required=false;code.value='';resend.hidden=true;submit.textContent='Continue with email';
@@ -60,18 +64,19 @@ passwordLogin.addEventListener('submit',async event=>{
  finally{busy=false;button.disabled=false}
 });
 function closeSetup(){
- setup.reset();setup.hidden=true;credentialProof=null;manage.hidden=false;
+ setup.reset();setupDialog.close();setupStatus.textContent='';credentialProof=null;manage.hidden=false;manage.focus();
  resumeAfterLink();
 }
 setup.querySelector('[type=button]').onclick=()=>{if(!busy)closeSetup()};
+setupDialog.addEventListener('cancel',event=>{event.preventDefault();if(!busy)closeSetup()});
 setup.addEventListener('submit',async event=>{
  event.preventDefault();if(busy)return;
- busy=true;const button=setup.querySelector('[type=submit]');button.disabled=true;
+ busy=true;setupStatus.textContent='';const button=setup.querySelector('[type=submit]');button.disabled=true;
  try{
   await api('credentials',{action:'save',proof:credentialProof,username:setup.elements.ddSetUsername.value,password:setup.elements.ddSetPassword.value});
   status.textContent='Your login details were saved.';
   closeSetup();
- }catch(error){status.textContent=error.message}
+ }catch(error){setupStatus.textContent=error.message}
  finally{busy=false;button.disabled=false}
 });
 selectFlow('signup');async function api(path,body){const r=await fetch('/api/vip/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'Unable to continue');return d}const invite=document.createElement('section');invite.hidden=true;invite.className='dd-elite-invite';panel.append(invite);
@@ -107,7 +112,7 @@ function signed(d){
  const customer=d.vip_linked===true&&typeof d.customer?.id==='string'?d.customer:null;
  window.DDPrivateVault?.selectCustomer(customer);
  document.dispatchEvent(new CustomEvent('dd-verified-customer',{detail:customer}));
- memberName(d);celebrationAccount=d.authenticated?String(d.customer?.email||'').trim().toLowerCase():null;window.dispatchEvent(new Event('dd-account-changed'));membership(d.authenticated);invitations(d.authenticated);verifiedEmail=d.customer?.email||'';controls.hidden=!!d.authenticated;form.hidden=!!d.authenticated;passwordLogin.hidden=true;setup.hidden=true;credentialProof=null;manage.hidden=!d.vip_linked;logout.hidden=!d.authenticated;if(!d.authenticated){flow='signup';controls.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.flow===flow)))}panel.querySelector('h3').textContent=d.authenticated?'Your account':'Sign in to DONEDEAL VIP';panel.querySelector('.dd-login-intro').hidden=!!d.authenticated;panel.querySelector('.dd-login-note').hidden=!!d.authenticated;status.textContent=d.authenticated?'Verified account: '+(d.customer?.email||email.value):''}async function run(send){if(busy)return;busy=true;submit.disabled=resend.disabled=true;try{if(send){const d=await api('otp',{action:'request',email:email.value});challenge=d.challenge;email.readOnly=true;box.hidden=false;code.disabled=false;code.required=true;code.value='';submit.textContent='Verify code';resend.hidden=false;status.textContent='Check your email for a six-digit code.';code.focus()}else{const result=await api('otp',{action:'verify',email:email.value,challenge,code:code.value,flow});const session=await finishAuthentication();if(session.vip_linked&&result.credential_proof){credentialProof=result.credential_proof;setup.hidden=false;manage.hidden=true;setup.querySelector('h4').textContent=flow==='login'?'Forgot your password?':'Set up your username and password';setup.querySelector('p').textContent=flow==='login'?'Create a new password, or continue with your email-code login.':'Create these now for a quicker login next time.';setup.elements.ddSetUsername.value=result.username||'';setup.elements.ddSetUsername.focus()}else if(session.vip_linked)resumeAfterLink()}}catch(e){status.textContent=e.message}finally{busy=false;submit.disabled=resend.disabled=false}}form.addEventListener('submit',e=>{e.preventDefault();run(!challenge)});resend.onclick=()=>run(true);logout.onclick=async()=>{if(logout.disabled)return;logout.disabled=true;try{await window.DDPrivateVault?.flush().catch(()=>{});let push=null;if(['feature-vip-rewards-review.donedeal-51i.pages.dev','donedealgadgets.com','www.donedealgadgets.com'].includes(location.hostname)&&'serviceWorker'in navigator){const reg=await navigator.serviceWorker.getRegistration('/');push=await reg?.pushManager?.getSubscription()}await api('session',push?{push_endpoint:push.endpoint}:{});
+ memberName(d);celebrationAccount=d.authenticated?String(d.customer?.email||'').trim().toLowerCase():null;window.dispatchEvent(new Event('dd-account-changed'));membership(d.authenticated);invitations(d.authenticated);verifiedEmail=d.customer?.email||'';controls.hidden=!!d.authenticated;form.hidden=!!d.authenticated;passwordLogin.hidden=true;if(setupDialog.open)setupDialog.close();setup.reset();setupStatus.textContent='';credentialProof=null;manage.hidden=!d.vip_linked;logout.hidden=!d.authenticated;if(!d.authenticated){flow='signup';controls.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.flow===flow)))}panel.querySelector('h3').textContent=d.authenticated?'Your account':'Sign in to DONEDEAL VIP';panel.querySelector('.dd-login-intro').hidden=!!d.authenticated;panel.querySelector('.dd-login-note').hidden=!!d.authenticated;status.textContent=d.authenticated?'Verified account: '+(d.customer?.email||email.value):''}async function run(send){if(busy)return;busy=true;submit.disabled=resend.disabled=true;try{if(send){const d=await api('otp',{action:'request',email:email.value});challenge=d.challenge;email.readOnly=true;box.hidden=false;code.disabled=false;code.required=true;code.value='';submit.textContent='Verify code';resend.hidden=false;status.textContent='Check your email for a six-digit code.';code.focus()}else{const result=await api('otp',{action:'verify',email:email.value,challenge,code:code.value,flow});const session=await finishAuthentication();if(session.vip_linked&&result.credential_proof){credentialProof=result.credential_proof;manage.hidden=true;setup.querySelector('h2').textContent=flow==='login'?'Forgot your password?':'Set up your username and password';setup.querySelector('p').textContent=flow==='login'?'Create a new password, or continue with your email-code login.':'Create these now for a quicker login next time.';setup.elements.ddSetUsername.value=result.username||'';setupDialog.showModal();(result.username?setup.elements.ddSetPassword:setup.elements.ddSetUsername).focus()}else if(session.vip_linked)resumeAfterLink()}}catch(e){status.textContent=e.message}finally{busy=false;submit.disabled=resend.disabled=false}}form.addEventListener('submit',e=>{e.preventDefault();run(!challenge)});resend.onclick=()=>run(true);logout.onclick=async()=>{if(logout.disabled)return;logout.disabled=true;try{await window.DDPrivateVault?.flush().catch(()=>{});let push=null;if(['feature-vip-rewards-review.donedeal-51i.pages.dev','donedealgadgets.com','www.donedealgadgets.com'].includes(location.hostname)&&'serviceWorker'in navigator){const reg=await navigator.serviceWorker.getRegistration('/');push=await reg?.pushManager?.getSubscription()}await api('session',push?{push_endpoint:push.endpoint}:{});
  notifySessionChange();
  challenge=null;email.value='';code.value='';email.readOnly=false;box.hidden=true;code.disabled=true;code.required=false;resend.hidden=true;submit.textContent='Continue with email';signed({authenticated:false});
  if(push)try{await push.unsubscribe()}catch{}
