@@ -125,7 +125,7 @@
     if(matchMedia('(max-width:767px)').matches){
       document.documentElement.classList.add('dd-app-home-refined');
       const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href='/pwa/home-refinement.css?v=1';document.head.append(sheet);
-      const sheet2=document.createElement('link');sheet2.rel='stylesheet';sheet2.href='/pwa/fullbleed-hero.css?v=3';document.head.append(sheet2);
+      const sheet2=document.createElement('link');sheet2.rel='stylesheet';sheet2.href='/pwa/fullbleed-hero.css?v=4';document.head.append(sheet2);
       if(!document.querySelector('.dd-app-search')){
         const form=document.createElement('form');form.className='dd-app-search';form.setAttribute('role','search');
         form.innerHTML='<input type="search" aria-label="Search gadgets" placeholder="Search phones, brands, gadgets…"><button type="submit" aria-label="Search"></button>';

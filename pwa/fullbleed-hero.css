@@ -28,7 +28,18 @@ html.dd-app-home-refined.dd-premium-mobile .dd-app-brand-heading{margin-top:12px
 @media(max-width:767px){
  html.dd-app-home-refined.dd-premium-mobile main#home > .dd-mobile-hero{margin-top:4px!important;margin-bottom:6px!important}
  html.dd-app-home-refined.dd-premium-mobile main#home > .dd-mobile-hero > img{height:clamp(105px,33vw,154px)!important;object-fit:cover!important;object-position:center 54%!important}
- html.dd-app-home-refined.dd-premium-mobile main#home .dd-mobile-hero-content{padding-bottom:7px!important}
+ html.dd-app-home-refined.dd-premium-mobile main#home .dd-mobile-hero-content{
+ position:relative;margin-top:-22px!important;padding:6px 16px 10px!important;text-align:center;
+ background:linear-gradient(to bottom,transparent,var(--mp-bg) 32%)!important
+}
+html.dd-app-home-refined.dd-premium-mobile main#home .dd-mobile-hero-content strong{
+ display:block;font:850 clamp(24px,6.8vw,33px)/1.04 Manrope,system-ui,sans-serif!important;
+ letter-spacing:-.035em;color:var(--mp-ink,#fff)!important
+}
+html.dd-app-home-refined.dd-premium-mobile main#home .dd-mobile-hero-content strong em{
+ display:block;font-style:normal;color:#ff72ac!important
+}
+html.dd-app-home-refined.dd-premium-mobile[data-dd-store-theme=light] main#home .dd-mobile-hero-content strong em{color:#a6265b!important}
  html.dd-app-home-refined.dd-premium-mobile main#home .dd-mobile-hero-content small{display:none!important}
  html.dd-app-home-refined.dd-premium-mobile main#home .dd-app-brand-heading{margin-top:4px!important}
 }
