@@ -310,8 +310,22 @@ function save(){localStorage.setItem('doneDealCart',JSON.stringify(cart));docume
 function cartKey(id,storage){return storage?id+'::'+storage:id;}
 function cartEntry(key){const [id,storage]=key.split('::');const p=products.find(x=>x.id===id);if(!p)return null;const v=variantList(p).find(x=>x[0]===storage);return {p,storage:storage||null,price:v?v[1]:null};}
 let pendingCartId=null,pendingCartStorage=null,pendingCartQty=1;
+let shopperAccessRequest;
+function requireVipShopping(){
+ if(shopperAccessRequest)return shopperAccessRequest;
+ shopperAccessRequest=(async()=>{
+  try{
+   const response=await fetch('/api/vip/session',{cache:'no-store',credentials:'same-origin'});
+   if(response.ok&&(await response.json()).vip_linked===true)return true;
+  }catch{}
+  location.assign('/account?next='+encodeURIComponent(location.pathname+location.search+location.hash));
+  return false;
+ })().finally(()=>{shopperAccessRequest=null});
+ return shopperAccessRequest;
+}
 function add(id){openVariantPicker(id);}
-function openVariantPicker(id){
+async function openVariantPicker(id){
+ if(!await requireVipShopping())return;
  const p=products.find(x=>x.id===id);if(!p)return;
  pendingCartId=id;pendingCartQty=1;pendingCartStorage=null;
  const variants=variantList(p);
@@ -491,7 +505,8 @@ function showCartSuccess(label,qty){const badge=document.getElementById('cartCou
 
 function changeQty(key,d){cart[key]=(cart[key]||0)+d;if(cart[key]<=0)delete cart[key];save();openCart();}
 function closeOverlay(){document.querySelectorAll('.overlay').forEach(e=>e.classList.remove('open'))}
-function openCart(){
+async function openCart(){
+ if(!await requireVipShopping())return;
  closeOverlay();const overlay=document.getElementById('cartOverlay');overlay.classList.add('open');
  const drawer=overlay.querySelector('.drawer');drawer.classList.add('dd-premium-cart');
  const keys=Object.keys(cart).filter(k=>cartEntry(k));let total=0,hasUnknown=false;

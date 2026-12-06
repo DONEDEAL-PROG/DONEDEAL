@@ -2,6 +2,8 @@ import {onRequestGet as session} from './api/vip/session.js';
 
 const servicePaths=/^\/(?:admin|staff|partner)(?:\/|$)/i;
 const entryPages=/^\/(?:account|support)(?:\.html)?\/?$/i;
+const storefrontPages=/^\/(?:|(?:index|shop|brand-[a-z0-9-]+)(?:\.html)?\/?)$/i;
+const catalogApi=/^\/api\/catalog\/?$/i;
 const protectedApis=/^\/api\/(?:catalog|quote|create-checkout|track-order|cancel-order|pin-recovery|vip)(?:\/|$)/i;
 const authApis=/^\/api\/vip\/(?:otp|session)\/?$/i;
 
@@ -11,14 +13,15 @@ export async function onRequest(context){
  const path=url.pathname;
  const api=path.startsWith('/api/');
  const page=(request.method==='GET'||request.method==='HEAD')&&
-  !servicePaths.test(path)&&!entryPages.test(path)&&
+  !servicePaths.test(path)&&!entryPages.test(path)&&!storefrontPages.test(path)&&
   !path.startsWith('/pwa/')&&(/\.html\/?$/i.test(path)||!path.split('/').filter(Boolean).at(-1)?.includes('.'));
  const browsing=!api&&(request.method==='GET'||request.method==='HEAD')&&!servicePaths.test(path)&&(/\.html\/?$/i.test(path)||!path.split('/').filter(Boolean).at(-1)?.includes('.'));
  if(browsing&&env.VIP_PRODUCTION_HOST&&['www.'+env.VIP_PRODUCTION_HOST,'donedeal-51i.pages.dev'].includes(url.hostname)){
   url.hostname=env.VIP_PRODUCTION_HOST;
   return new Response(null,{status:302,headers:{Location:url.href,'Cache-Control':'no-store'}});
  }
- const guardedApi=api&&protectedApis.test(path)&&!authApis.test(path);
+ const publicCatalog=catalogApi.test(path)&&(request.method==='GET'||request.method==='HEAD');
+ const guardedApi=api&&protectedApis.test(path)&&!authApis.test(path)&&!publicCatalog;
  if((!page||api)&&!guardedApi)return next();
 
  const result=await session({request,env});
