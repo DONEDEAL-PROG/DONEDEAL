@@ -676,9 +676,10 @@ html[data-dd-store-theme=light] #cartOverlay .dd-cart-empty{
 #cartOverlay .dd-cart-empty a:focus-visible{outline:2px solid var(--cart-empty-accent);outline-offset:4px}
 #cartOverlay .dd-cart-is-empty [onclick="openCheckout()"][hidden],#cartOverlay .dd-cart-is-empty .dd-cart-intro button{display:none!important}
 @media(max-width:767px){
- html.dd-premium-mobile #cartOverlay.open{bottom:calc(70px + env(safe-area-inset-bottom,0px))!important;z-index:90000!important}
- html.dd-premium-mobile body:has(#cartOverlay.open) .dd-mobile-bottom-nav{display:grid!important;visibility:visible!important;z-index:110000!important}
- html.dd-premium-mobile #cartOverlay.open .drawer{width:100%!important;height:100%!important;max-height:100%!important;bottom:0!important;box-sizing:border-box;overscroll-behavior:contain}
+ html.dd-premium-mobile #cartOverlay.open{bottom:var(--dd-cart-nav-height,calc(72px + env(safe-area-inset-bottom,0px)))!important;z-index:90000!important;pointer-events:none!important}
+ html.dd-premium-mobile body:has(#cartOverlay.open) .dd-mobile-bottom-nav{display:grid!important;visibility:visible!important;z-index:2147483647!important;pointer-events:auto!important}
+ html.dd-premium-mobile #cartOverlay.open .drawer{width:100%!important;height:100%!important;max-height:100%!important;bottom:0!important;box-sizing:border-box;overscroll-behavior:contain;pointer-events:auto!important}
+ html.dd-premium-mobile #cartOverlay.open .drawer > .close{display:none!important}
  html.dd-premium-mobile #cartOverlay .dd-cart-summary > :is(h3,div:not(.dd-cart-total)){display:none}
  html.dd-premium-mobile #cartOverlay .dd-cart-summary .dd-cart-total{margin-top:0}
 }
