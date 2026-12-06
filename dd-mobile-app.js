@@ -81,6 +81,12 @@
     nav.appendChild(el);
   });
   document.body.appendChild(nav);
+  const measureNav=()=>{
+    const height=nav.getBoundingClientRect().height;
+    if(height>0)document.documentElement.style.setProperty('--dd-cart-nav-height',Math.ceil(height)+'px');
+  };
+  measureNav();
+  if(typeof ResizeObserver==='function')new ResizeObserver(measureNav).observe(nav);
   let auctionRevision=0;
   async function refreshAuctionTab(){
    const revision=++auctionRevision;
@@ -235,4 +241,20 @@ function polish(){
  `;document.head.append(style)
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',polish);else polish();
+})();
+
+;(function(){
+ const style=document.createElement('style');
+ style.textContent=`
+ @media(max-width:767px){
+  html.dd-premium-mobile .dd-mobile-bottom-nav{column-gap:0!important;align-items:stretch!important;pointer-events:auto!important}
+  html.dd-premium-mobile .dd-mobile-bottom-nav > :is(a,button){
+   box-sizing:border-box;display:flex!important;min-height:54px!important;width:100%;padding:6px 0!important;
+   touch-action:manipulation;pointer-events:auto!important;transform:none!important;
+  }
+  html.dd-premium-mobile .dd-mobile-bottom-nav > :is(a,button) > *{pointer-events:none!important}
+  html.dd-premium-mobile .dd-mobile-bottom-nav > :is(a,button):focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+ }
+ `;
+ document.head.append(style);
 })();
