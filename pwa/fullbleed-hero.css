@@ -14,3 +14,13 @@ html.dd-app-home-refined.dd-premium-mobile .dd-hero-benefits>span+span{border-le
 html.dd-app-home-refined.dd-premium-mobile .dd-app-brand-heading{margin-top:12px!important}
 }
 @media(min-width:768px){.dd-app-brand-heading,.dd-app-search{display:none!important}}
+
+@media(max-width:767px){
+ html.dd-app-home-refined.dd-premium-mobile main#home > .brandBar{margin-bottom:2px!important}
+ html.dd-app-home-refined.dd-premium-mobile main#home > .dd-brand-benefits{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;
+  margin:6px 14px 12px!important;padding:8px 0;gap:0!important;
+  border:1px solid var(--mp-line);border-radius:12px;background:var(--mp-card);text-align:center
+ }
+ html.dd-app-home-refined.dd-premium-mobile .dd-brand-benefits > span{min-width:0;padding:0 4px}
+}
