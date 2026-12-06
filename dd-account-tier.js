@@ -1,4 +1,4 @@
-(()=>{if(!['fix-restore-elite-card-and-b.donedeal-51i.pages.dev','feature-luxury-membership-ca.donedeal-51i.pages.dev','feature-luxury-membership-cards.donedeal-51i.pages.dev','luxury-membership-cards.donedeal-51i.pages.dev','fix-profile-account-first.donedeal-51i.pages.dev','feature-vip-rewards-review.donedeal-51i.pages.dev','fix-support-ticket-history-p.donedeal-51i.pages.dev','fix-tier-settings.donedeal-51i.pages.dev','fix-home-brand-strip.donedeal-51i.pages.dev','donedealgadgets.com','www.donedealgadgets.com'].includes(location.hostname))return;
+(()=>{if(!['fix-restore-elite-card-and-b.donedeal-51i.pages.dev','feature-luxury-membership-ca.donedeal-51i.pages.dev','feature-luxury-membership-cards.donedeal-51i.pages.dev','luxury-membership-cards.donedeal-51i.pages.dev','fix-profile-account-first.donedeal-51i.pages.dev','feature-vip-rewards-review.donedeal-51i.pages.dev','fix-support-ticket-history-p.donedeal-51i.pages.dev','fix-tier-settings.donedeal-51i.pages.dev','donedealgadgets.com','www.donedealgadgets.com'].includes(location.hostname))return;
 const main=document.querySelector('main'),profile=document.getElementById('compactProfile');if(!main||!profile)return;
 const style=document.createElement('style');style.textContent=`
 .dd-tier-hero{position:relative;overflow:hidden;border-radius:22px;padding:22px;margin:0 0 16px;border:1px solid #a0a0a055;background:#fff;color:#202128;box-shadow:0 8px 24px #0001}
@@ -204,30 +204,10 @@ html body.dd-tier-layout .dd-tier-hero[data-tier=elite] .dd-lux-card :is([data-t
   text-shadow: 0 1px 2px #09070a, 0 0 5px #09070a;
 }
 `;
-style.textContent+=`
-.dd-card-stage{position:relative;transform-style:preserve-3d}
-.dd-card-stage > :is(.dd-lux-card,.dd-card-spin-back){backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.dd-card-spin-back{position:absolute;inset:0;display:grid;place-items:center;transform:rotateY(180deg);border:1px solid var(--dd-metal,#96949c);border-radius:5% / 8%;background:radial-gradient(ellipse at top right,#1b1b1d,#070708 70%);box-shadow:inset 0 1px 2px #ffffff20;pointer-events:none;overflow:hidden}
-.dd-card-spin-back img{width:62%;max-height:86%;height:auto;object-fit:contain;filter:grayscale(1) brightness(0) invert(1);opacity:.13;pointer-events:none}
-body.dd-tier-layout .dd-lux-card .dd-card-spin-trigger{position:absolute;inset:0;z-index:2;width:100%;height:100%;margin:0!important;padding:0!important;border:0!important;border-radius:inherit;background:transparent!important;box-shadow:none!important;cursor:pointer}
-body.dd-tier-layout .dd-lux-card .dd-card-spin-trigger:focus-visible{outline:2px solid var(--dd-metal-light,#ff90bf);outline-offset:-4px}
-body.dd-tier-layout .dd-lux-card .dd-tier-info{z-index:3}
-@media(prefers-reduced-motion:reduce){body.dd-tier-layout .dd-lux-card .dd-card-spin-trigger{display:none!important}}
-`;
 document.head.append(style);
 const hero=document.createElement('section');hero.className='dd-tier-hero';hero.dataset.tier='basic';hero.innerHTML='<div class="dd-tier-watermark" aria-hidden="true"></div><div class="dd-hero-brand"><img src="/done-deal-mark.png" alt=""><div>DONE<span class="dd-brand-accent">DEAL</span><small>MEMBER CARD</small></div></div><div data-profile-slot></div><div data-tier-label style="font-weight:750"></div><div data-points-label style="font-size:13px;margin-top:12px"></div><div class="dd-hero-balance"></div><div class="dd-hero-progress" hidden><div data-progress-label></div><progress max="1" value="0" aria-label="VIP tier progress"></progress></div>';
 profile.before(hero);hero.querySelector('[data-profile-slot]').append(profile);
-const stage=document.createElement('div');stage.className='dd-card-stage';hero.prepend(stage);
-const face=document.createElement('div');face.className='dd-lux-card';stage.append(face);
-const back=document.createElement('div');back.className='dd-card-spin-back';back.setAttribute('aria-hidden','true');
-const backMark=document.createElement('img');backMark.alt='';backMark.src='/done-deal-mark.png';back.append(backMark);stage.append(back);
-const spin=document.createElement('button');spin.type='button';spin.className='dd-card-spin-trigger';spin.setAttribute('aria-label','Spin membership card');face.append(spin);
-const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
-let cardSpin;
-spin.addEventListener('click',()=>{
- if(reduceMotion.matches||cardSpin?.playState==='running'||typeof stage.animate!=='function')return;
- cardSpin=stage.animate([{transform:'perspective(900px) rotateY(0deg)'},{transform:'perspective(900px) rotateY(360deg)'}],{duration:850,easing:'cubic-bezier(.4,0,.2,1)'});
-});face.append(hero.querySelector('.dd-hero-brand'),hero.querySelector('[data-tier-label]'));hero.querySelector('.dd-tier-watermark').hidden=true;const cardName=document.createElement('div');cardName.className='dd-lux-name';face.append(cardName);
+const face=document.createElement('div');face.className='dd-lux-card';hero.prepend(face);face.append(hero.querySelector('.dd-hero-brand'),hero.querySelector('[data-tier-label]'));hero.querySelector('.dd-tier-watermark').hidden=true;const cardName=document.createElement('div');cardName.className='dd-lux-name';face.append(cardName);
 const nav=document.createElement('nav');nav.className='dd-account-nav';nav.setAttribute('aria-label','Account sections');hero.after(nav);
 const tabs=[['Account','account'],['Vouchers','ticket'],['Orders','package'],['Points','coins'],['Settings','settings']];let selected='Account',signedIn=false;
 const icons={account:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',ticket:'<path d="M3 8V5h18v3a4 4 0 0 0 0 8v3H3v-3a4 4 0 0 0 0-8Z"/><path d="M14 5v3m0 3v2m0 3v3"/>',package:'<path d="m3 7 9-5 9 5v10l-9 5-9-5Z M3 7l9 5 9-5 M12 12v10"/>',coins:'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 4 16 4 16 0V6 M4 12v6c0 4 16 4 16 0v-6"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/>'};
