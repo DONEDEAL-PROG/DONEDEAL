@@ -95,15 +95,20 @@ window.DDReadStoreSession=()=>{
   measureNav();
   if(typeof ResizeObserver==='function')new ResizeObserver(measureNav).observe(nav);
   let auctionRevision=0;
+  let auctionLink=null,desktopAuctionLink=null;
   async function refreshAuctionTab(){
    const revision=++auctionRevision;
-   document.querySelectorAll('[data-dd-auction-tab]').forEach(link=>link.remove());
-   nav.classList.remove('dd-has-auctions');
    try{
     const session=await window.DDReadStoreSession();
-    if(session?.vip_linked!==true||revision!==auctionRevision)return;
-    const response=await fetch('/api/vip/auctions?access=1',{cache:'no-store',credentials:'same-origin'});
-    if(!response.ok||revision!==auctionRevision)return;
+    if(!session||revision!==auctionRevision)return;
+    if(session.bidding_eligible!==true){
+     auctionLink?.remove();
+     desktopAuctionLink?.remove();
+     auctionLink=desktopAuctionLink=null;
+     nav.classList.remove('dd-has-auctions');
+     return;
+    }
+    if(auctionLink)return;
     const link=document.createElement('a');
     link.href='/auctions.html';
     link.dataset.ddAuctionTab='1';
@@ -114,12 +119,15 @@ window.DDReadStoreSession=()=>{
     }
     nav.insertBefore(link,nav.querySelector('[data-dd-cart-badge-target]'));
     nav.classList.add('dd-has-auctions');
-    premiumHeader?.querySelector('.dd-desktop-actions')?.append(link.cloneNode(true));
+    auctionLink=link;
+    desktopAuctionLink=link.cloneNode(true);
+    premiumHeader?.querySelector('.dd-desktop-actions')?.append(desktopAuctionLink);
    }catch{ /* Access will be checked again on visibility or account changes. */ }
   }
   refreshAuctionTab();
   window.addEventListener('dd-account-changed',refreshAuctionTab);
-  window.addEventListener('pageshow',refreshAuctionTab);
+  window.addEventListener('storage',event=>{if(event.key==='dd-member-session-change')refreshAuctionTab()});
+  window.addEventListener('pageshow',event=>{if(event.persisted)refreshAuctionTab()});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAuctionTab()});
 
   nav.addEventListener('click', e => { const item=e.target.closest('a,button'); if(item && !matchMedia('(prefers-reduced-motion: reduce)').matches){item.classList.remove('dd-motion-reveal');void item.offsetWidth;item.classList.add('dd-motion-reveal');} });
