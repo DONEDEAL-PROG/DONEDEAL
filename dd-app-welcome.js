@@ -1,6 +1,37 @@
 (()=>{'use strict';if(!(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)||!matchMedia('(max-width:767px)').matches)return;const main=document.querySelector('main#home');if(!main)return;
-const section=document.createElement('section');section.className='dd-app-welcome';section.hidden=true;section.setAttribute('aria-label','Your DONEDEAL welcome');const style=document.createElement('style');style.textContent='.dd-app-welcome{--glow:#ff3993;--dd-page-text:#fff;--dd-page-muted:#eee;position:relative;isolation:isolate;overflow:hidden;box-sizing:border-box;margin:6px auto 10px;width:calc(100% - 24px);max-width:680px;min-height:76px;padding:10px 36% 10px 15px;border:1px solid var(--glow);border-radius:19px;background:radial-gradient(ellipse at 90% 0%,#b9256555,transparent 55%),linear-gradient(145deg,#35232f,#08080d 46%,#25101e);color:#fff;box-shadow:inset 0 2px 5px #ffffff70,0 0 12px #ff399330;font:500 13px/1.35 system-ui}.dd-app-welcome[hidden]{display:none!important}.dd-app-welcome:before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,#08080dcc 0%,#08080db8 57%,transparent 73%),linear-gradient(155deg,#fff2,transparent 35%),radial-gradient(ellipse at 65% 125%,transparent 48%,var(--glow) 49%,transparent 51%);pointer-events:none}.dd-app-welcome h2{font:800 clamp(16px,4.4vw,21px)/1.18 system-ui;margin:0 0 3px;color:var(--dd-page-text)!important;overflow-wrap:anywhere;text-shadow:0 2px 3px #000}.dd-app-welcome p{margin:0;color:var(--dd-page-muted)!important}.dd-app-welcome svg{position:absolute;right:3%;top:12%;width:30%;height:76%;filter:drop-shadow(0 0 8px var(--glow))}.dd-app-welcome[data-tier=silver]{--glow:#e4d7ff}.dd-app-welcome[data-tier=gold]{--glow:#f0cd80}.dd-app-welcome[data-tier=platinum]{--glow:#c68aff}';document.head.append(style);
-const title=document.createElement('h2'),note=document.createElement('p');section.append(title,note);const art=document.createElementNS('http://www.w3.org/2000/svg','svg');art.setAttribute('viewBox','0 0 120 100');art.setAttribute('aria-hidden','true');art.innerHTML='<defs><linearGradient id="ddCrownMetal" x2="0.8" y2="1"><stop stop-color="#fff"/><stop offset=".23" stop-color="#777"/><stop offset=".45" stop-color="#15151a"/><stop offset=".65" stop-color="#eee"/><stop offset="1" stop-color="#333"/></linearGradient></defs><ellipse cx="60" cy="88" rx="43" ry="8" fill="#08080b" stroke="var(--glow)"/><path d="M19 30Q30 43 43 53L60 10 77 53Q90 43 101 30L91 77Q60 89 29 77Z" fill="url(#ddCrownMetal)" stroke="#fff" stroke-width="1.5"/><path d="M29 67Q60 78 91 67L91 77Q60 89 29 77Z" fill="var(--glow)" stroke="#fff"/><path d="M60 40l8 12-8 12-8-12z" fill="var(--glow)" stroke="#fff"/><g fill="var(--glow)" stroke="#fff"><circle cx="19" cy="30" r="4"/><circle cx="60" cy="10" r="4"/><circle cx="101" cy="30" r="4"/></g>';section.append(art);const crown=document.createElement('img');crown.alt='';crown.setAttribute('aria-hidden','true');crown.style.cssText='position:absolute;right:0;top:0;width:34%;height:100%;object-fit:contain;mask-image:linear-gradient(to right,transparent,#000 15%);pointer-events:none';crown.hidden=true;crown.onload=()=>{crown.hidden=false;art.style.display='none'};crown.onerror=()=>{crown.hidden=true;art.style.display=''};section.append(crown);
+const section=document.createElement('section');
+section.className='dd-app-welcome';
+section.hidden=true;
+section.setAttribute('aria-label','Your DONEDEAL welcome');
+const style=document.createElement('style');
+style.textContent=`
+.dd-app-welcome{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,36%);align-items:center;gap:8px;position:relative;box-sizing:border-box;margin:6px auto 10px;width:calc(100% - 24px);max-width:680px;min-height:76px;padding:9px 11px 9px 15px;border:1px solid #63505d;border-radius:16px;background:radial-gradient(ellipse at 83% 5%,#76375066,transparent 70%),linear-gradient(135deg,#18171d,#111117);color:#fff;font:500 13px/1.35 system-ui}
+.dd-app-welcome[hidden],.dd-welcome-member-card[hidden]{display:none!important}
+.dd-app-welcome:not([data-member-card]){grid-template-columns:1fr}
+.dd-app-welcome h2{font:800 clamp(16px,4.4vw,21px)/1.18 system-ui;margin:0 0 3px;color:#fff!important;-webkit-text-fill-color:#fff!important;overflow-wrap:anywhere}
+.dd-app-welcome p{margin:0;color:#ecc7da!important;-webkit-text-fill-color:#ecc7da!important}
+.dd-welcome-member-card{box-sizing:border-box;width:100%;aspect-ratio:1.586;min-width:0;display:grid;grid-template-rows:1fr 1fr;gap:3px;align-items:center;padding:5%;border:1px solid var(--welcome-edge);border-radius:5% / 8%;background:var(--welcome-art) center/100% 100% no-repeat var(--welcome-base);color:var(--welcome-ink);box-shadow:0 3px 9px #0007}
+.dd-welcome-member-card[data-tier=elite]{--welcome-art:url('/dd-luxury-card-art.svg');--welcome-base:#111;--welcome-edge:#bc9b57;--welcome-ink:#fff0cb}
+.dd-welcome-member-card[data-tier=gold]{--welcome-art:url('/dd-luxury-card-art-gold.svg');--welcome-base:#d4a343;--welcome-edge:#ecd27e;--welcome-ink:#241403}
+.dd-welcome-member-card[data-tier=platinum]{--welcome-art:url('/dd-luxury-card-art-platinum.svg');--welcome-base:#c5d2e0;--welcome-edge:#f1f8ff;--welcome-ink:#14273a}
+.dd-welcome-member-card[data-tier=silver]{--welcome-art:url('/dd-luxury-card-art-platinum.svg');--welcome-base:#b5b8bd;--welcome-edge:#f5f5f5;--welcome-ink:#171b23;background-blend-mode:luminosity}
+.dd-welcome-card-brand{display:flex;align-items:center;gap:3px;font-size:clamp(6px,1.75vw,10px);font-weight:850;line-height:1}
+.dd-welcome-card-brand img{width:16%;height:auto}
+.dd-welcome-card-tier{align-self:start;text-align:center;font-size:clamp(6px,1.7vw,10px);font-weight:850;letter-spacing:.06em;text-transform:uppercase}
+html[data-dd-store-theme=light] .dd-app-welcome{border-color:#d5a9bf;background:radial-gradient(ellipse at 92% 0%,#efc1d7,transparent 73%),#fff5fa}
+html[data-dd-store-theme=light] .dd-app-welcome h2{color:#301925!important;-webkit-text-fill-color:#301925!important}
+html[data-dd-store-theme=light] .dd-app-welcome p{color:#6e3955!important;-webkit-text-fill-color:#6e3955!important}
+`;
+document.head.append(style);
+const copy=document.createElement('div'),title=document.createElement('h2'),note=document.createElement('p');
+copy.append(title,note);
+const memberCard=document.createElement('div');
+memberCard.className='dd-welcome-member-card';
+memberCard.hidden=true;
+memberCard.setAttribute('role','img');
+memberCard.innerHTML='<span class="dd-welcome-card-brand" aria-hidden="true"><img src="/done-deal-mark.png" alt="">DONEDEAL</span><span class="dd-welcome-card-tier" aria-hidden="true"></span>';
+const cardTier=memberCard.querySelector('.dd-welcome-card-tier');
+section.append(copy,memberCard);
 function place(){const anchor=main.querySelector('.dd-app-menu-row')||main.querySelector('.dd-app-search');if(anchor&&anchor.nextElementSibling!==section)anchor.after(section)}const observer=new MutationObserver(place);observer.observe(main,{childList:true,subtree:true});place();
 function assignedCardholderName(session){
   const id=session?.customer?.id;
@@ -46,9 +77,13 @@ async function refresh(){
     section.dataset.tier=active?membership.tier:session?.authenticated?'basic':'guest';
     title.textContent=welcomeTitle(membership,session);
     note.textContent=active?tierNotes[membership.tier]:session?.authenticated?'Thanks for being with DONEDEAL.':'Your next upgrade starts here.';
-    art.style.display='';
-    crown.hidden=true;
-    crown.src='/pwa/crown-'+(active?membership.tier:'basic')+'.webp';
+    memberCard.hidden=!active;
+    section.toggleAttribute('data-member-card',!!active);
+    if(active){
+      memberCard.dataset.tier=membership.tier;
+      memberCard.setAttribute('aria-label',labels[membership.tier]+' membership card');
+      cardTier.textContent=labels[membership.tier];
+    }
     section.hidden=false;
     place();
   }catch{}
