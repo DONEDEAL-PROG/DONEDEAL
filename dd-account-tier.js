@@ -207,8 +207,8 @@ html body.dd-tier-layout .dd-tier-hero[data-tier=elite] .dd-lux-card :is([data-t
 style.textContent+=`
 .dd-card-stage{position:relative;transform-style:preserve-3d}
 .dd-card-stage > :is(.dd-lux-card,.dd-card-spin-back){backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.dd-card-spin-back{position:absolute;inset:0;display:grid;place-items:center;transform:rotateY(180deg);border:1px solid var(--dd-metal,#96949c);border-radius:5% / 8%;background:radial-gradient(ellipse at top right,#3e3039,#141219 65%);box-shadow:inset 0 1px 2px #ffffff38;pointer-events:none}
-.dd-card-spin-back img{width:24%;height:auto}
+.dd-card-spin-back{position:absolute;inset:0;display:grid;place-items:center;transform:rotateY(180deg);border:1px solid var(--dd-metal,#96949c);border-radius:5% / 8%;background:radial-gradient(ellipse at top right,#1b1b1d,#070708 70%);box-shadow:inset 0 1px 2px #ffffff20;pointer-events:none;overflow:hidden}
+.dd-card-spin-back img{width:62%;max-height:86%;height:auto;object-fit:contain;filter:grayscale(1) brightness(0) invert(1);opacity:.13;pointer-events:none}
 body.dd-tier-layout .dd-lux-card .dd-card-spin-trigger{position:absolute;inset:0;z-index:2;width:100%;height:100%;margin:0!important;padding:0!important;border:0!important;border-radius:inherit;background:transparent!important;box-shadow:none!important;cursor:pointer}
 body.dd-tier-layout .dd-lux-card .dd-card-spin-trigger:focus-visible{outline:2px solid var(--dd-metal-light,#ff90bf);outline-offset:-4px}
 body.dd-tier-layout .dd-lux-card .dd-tier-info{z-index:3}
