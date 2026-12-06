@@ -504,10 +504,19 @@ function showCartSuccess(label,qty){const badge=document.getElementById('cartCou
 }
 
 function changeQty(key,d){cart[key]=(cart[key]||0)+d;if(cart[key]<=0)delete cart[key];save();openCart();}
-function closeOverlay(){document.querySelectorAll('.overlay').forEach(e=>e.classList.remove('open'))}
+function setCartRoute(open){
+ const url=new URL(location.href);
+ if(open)url.searchParams.set('cart','1');
+ else url.searchParams.delete('cart');
+ if(url.href!==location.href)history.replaceState(history.state,'',url);
+}
+function closeOverlay(){
+ document.querySelectorAll('.overlay').forEach(e=>e.classList.remove('open'));
+ setCartRoute(false);
+}
 async function openCart(){
  if(!await requireVipShopping())return;
- closeOverlay();const overlay=document.getElementById('cartOverlay');overlay.classList.add('open');
+ closeOverlay();const overlay=document.getElementById('cartOverlay');overlay.classList.add('open');setCartRoute(true);
  const drawer=overlay.querySelector('.drawer');drawer.classList.add('dd-premium-cart');
  const keys=Object.keys(cart).filter(k=>cartEntry(k));let total=0,hasUnknown=false;
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -515,6 +524,7 @@ async function openCart(){
  let intro=drawer.querySelector('.dd-cart-intro');if(!intro){intro=document.createElement('div');intro.className='dd-cart-intro';drawer.querySelector('h2').after(intro)}
  intro.replaceChildren();const count=document.createElement('span');count.textContent=Object.values(cart).reduce((n,q)=>n+Number(q||0),0)+' items';const back=document.createElement('button');back.type='button';back.textContent='Continue shopping';back.onclick=closeOverlay;intro.append(count,back);
  const items=document.getElementById('cartItems');items.replaceChildren();
+ drawer.classList.toggle('dd-cart-is-empty',!keys.length);
  for(const key of keys){const e=cartEntry(key);if(e.price==null)hasUnknown=true;else total+=e.price*cart[key];
   const row=document.createElement('div');row.className='cartitem dd-cart-product';
   row.innerHTML='<div class="dd-cart-photo"></div><div class="dd-cart-details"><strong>'+esc(e.p.brand+' '+e.p.name)+'</strong><div class="dd-cart-storage">'+esc(e.storage||'Storage to confirm')+'</div><b class="dd-cart-price">'+esc(money(e.price))+'</b><div class="dd-cart-actions"><div class="dd-cart-stepper"></div></div></div>';
@@ -523,9 +533,14 @@ async function openCart(){
   const stepper=row.querySelector('.dd-cart-stepper');for(const [text,delta,label] of [['−',-1,'Decrease quantity'],['+',1,'Increase quantity']]){const b=document.createElement('button');b.type='button';b.textContent=text;b.setAttribute('aria-label',label+' for '+e.p.name);b.onclick=()=>changeQty(key,delta);if(delta===1){const q=document.createElement('span');q.textContent=cart[key];q.setAttribute('aria-label','Quantity');stepper.append(q)}stepper.append(b)}
   const remove=document.createElement('button');remove.type='button';remove.className='dd-cart-remove';remove.setAttribute('aria-label','Remove '+e.p.name);remove.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>';remove.onclick=()=>{delete cart[key];save();openCart()};row.querySelector('.dd-cart-actions').append(remove);items.append(row);
  }
- if(!keys.length){const empty=document.createElement('p');empty.className='empty';empty.textContent='Your cart is empty. Find your next favorite gadget.';items.append(empty)}
+ if(!keys.length){
+  const empty=document.createElement('section');
+  empty.className='dd-cart-empty';
+  empty.innerHTML='<span class="dd-cart-empty-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 9h16l1 12H3L4 9Zm4 0V6a4 4 0 0 1 8 0v3" stroke-linejoin="round"/></svg></span><h3>Your cart is empty</h3><p>Find your next favorite gadget.</p><a href="/shop.html">Browse gadgets</a>';
+  items.append(empty);
+ }
  const summary=document.getElementById('cartTotal');summary.className='dd-cart-summary';summary.innerHTML=keys.length?'<h3>Order summary</h3><div><span>Subtotal</span><span>'+esc(money(total))+'</span></div><div><span>Shipping</span><span>Confirmed at checkout</span></div><div class="dd-cart-total"><strong>'+(hasUnknown?'Known product total':'Product total')+'</strong><strong>'+esc(money(total))+'</strong></div>'+(hasUnknown?'<p>Some items require a quote. Final prices are confirmed at checkout.</p>':''):'';summary.hidden=!keys.length;
- const checkout=drawer.querySelector('[onclick="openCheckout()"]');checkout.textContent='Continue to checkout →';checkout.disabled=!keys.length;
+ const checkout=drawer.querySelector('[onclick="openCheckout()"]');checkout.textContent='Continue to checkout →';checkout.disabled=!keys.length;checkout.hidden=!keys.length;
  let note=drawer.querySelector('.dd-cart-privacy');if(!note){note=document.createElement('p');note.className='dd-cart-privacy';note.textContent='Your details stay private';checkout.after(note)}note.hidden=!keys.length;
 }
 
@@ -542,7 +557,19 @@ function detail(id){
  document.getElementById('detailBody').innerHTML=`<div class="brand">${p.brand} / ${p.tag}</div><h2 style="font-size:30px;margin:8px 0 15px">${p.name}</h2><div class="visual" style="--shade:${shades[p.brand]};height:200px;border-radius:12px">${detailImage ? `<img src="${detailImage}" alt="${p.brand} ${p.name}" style="width:100%;height:100%;object-fit:contain;position:relative;z-index:1">` : `<div class="mini"></div>`}</div><p style="color:#eee">${p.desc}</p><h3>Full product specifications</h3><table class="specTable"><tbody>${specRows}</tbody></table>${swatches}${picker}<div class="detailPrice">${price}</div><div class="dd-cashback-preview" data-cashback-cents="${selected&&liveStock[cartKey(p.id,selected[0])]>0?Math.round(selected[1]*100):0}" hidden></div><div class="detailPriceNote">${selected?`Published Philippine SRP for ${selected[0]} · <a href="${phSources[p.brand]}" target="_blank" rel="noopener">Source</a>`:'A reliable published Philippine SRP for this exact variant was not established. Request a quotation before checkout.'}</div><button class="btn" style="margin-top:18px;width:100%" onclick="add('${p.id}')">Add to Cart</button>`;
  window.DDCashback?.refresh();document.getElementById('detailOverlay').classList.add('open');
 }
-function openCheckout(){if(!Object.keys(cart).length){alert('Add a product to your cart first.');return;} window.location.href='checkout.html';}
+function openCheckout(){
+ if(!Object.keys(cart).some(key=>cartEntry(key)))return;
+ window.location.href='/checkout.html';
+}
+function restoreCartRoute(){
+ if(new URLSearchParams(location.search).get('cart')==='1'){
+  try{cart=JSON.parse(localStorage.getItem('doneDealCart')||'{}')||{}}catch{}
+  openCart();
+ }
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restoreCartRoute,{once:true});
+else restoreCartRoute();
+window.addEventListener('pageshow',event=>{if(event.persisted)restoreCartRoute()});
 document.getElementById('checkoutForm')?.addEventListener('submit',e=>{
  e.preventDefault();const d=new FormData(e.target);
  const lines=['DONE DEAL — ORDER REQUEST','Name: '+d.get('name'),'Email: '+d.get('email'),'Phone: '+d.get('phone'),'Delivery address: '+d.get('address'),'','Requested items:'];
@@ -629,3 +656,31 @@ document.querySelectorAll('button[onclick="openCheckout()"]').forEach(b=>b.textC
 `;document.head.appendChild(style)})();
 (function(){const style=document.createElement("style");style.id="dd-cart-celebration-css";style.textContent="\n/* Done Deal full-screen add-to-cart celebration */\n#ddCelebration{position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;padding:22px;background:rgba(9,8,14,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s ease,visibility .25s ease}\n#ddCelebration.dd-celebrate-show{opacity:1;visibility:visible;pointer-events:auto}\n.dd-celebrate-card{position:relative;width:min(440px,100%);padding:45px 24px 36px;text-align:center;overflow:hidden;border:1px solid #79314f;border-radius:28px;background:radial-gradient(ellipse at 50% 12%,#59213f 0%,#28202d 55%,#17161d 100%);box-shadow:0 28px 100px #000b;color:#fff;transform:translateY(35px) scale(.75)}\n.dd-celebrate-show .dd-celebrate-card{animation:ddCardBounce .85s cubic-bezier(.2,.85,.25,1.1) both}\n.dd-bag{position:relative;z-index:1;filter:drop-shadow(0 16px 18px #f62b8766)}\n.dd-celebrate-show .dd-bag{animation:ddBagBounce 1.25s ease-in-out .05s both}\n.dd-celebrate-title{position:relative;z-index:1;margin-top:10px;font:900 clamp(26px,7vw,36px)/1.15 Manrope,Arial,sans-serif;letter-spacing:-1px;color:#fff;text-shadow:0 3px 18px #ff277b77}\n.dd-celebrate-detail{position:relative;z-index:1;margin:16px auto 8px;font:700 14px/1.5 'DM Sans',Arial,sans-serif;color:#ff9ac4;overflow-wrap:anywhere}\n.dd-celebrate-sub{position:relative;z-index:1;color:#c8bdc8;font:500 12px/1.5 'DM Sans',Arial,sans-serif}\n.dd-celebrate-progress{height:4px;width:75%;margin:28px auto 0;border-radius:9px;background:#4a3948;overflow:hidden}\n.dd-celebrate-progress:after{content:'';display:block;width:100%;height:100%;background:linear-gradient(90deg,#ed1680,#ff88b9);transform-origin:left}\n.dd-celebrate-show .dd-celebrate-progress:after{animation:ddCelebrationProgress 2.2s linear both}\n.dd-confetti{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,#ff6ba9 2px,transparent 3px),radial-gradient(circle,#ffd0e3 2px,transparent 3px),radial-gradient(circle,#e92c83 3px,transparent 4px);background-size:78px 96px,112px 87px,133px 124px;background-position:0 0,22px 28px,50px 7px;opacity:.7}\n.dd-celebrate-show .dd-confetti{animation:ddConfetti 2.2s ease-out both}\n@keyframes ddCardBounce{0%{transform:translateY(35px) scale(.75)}45%{transform:translateY(-14px) scale(1.06)}65%{transform:translateY(5px) scale(.97)}82%{transform:translateY(-5px) scale(1.02)}100%{transform:translateY(0) scale(1)}}\n@keyframes ddBagBounce{0%{transform:translateY(-75px) rotate(-13deg) scale(.65);opacity:0}35%{transform:translateY(15px) rotate(8deg) scale(1.12);opacity:1}55%{transform:translateY(-16px) rotate(-6deg)}75%{transform:translateY(5px) rotate(3deg)}100%{transform:translateY(0) rotate(0) scale(1)}}\n@keyframes ddConfetti{0%{transform:translateY(-35px) rotate(-8deg);opacity:0}25%{opacity:.8}100%{transform:translateY(65px) rotate(10deg);opacity:.2}}\n@keyframes ddCelebrationProgress{from{transform:scaleX(1)}to{transform:scaleX(0)}}\n@media(prefers-reduced-motion:reduce){.dd-celebrate-show .dd-celebrate-card,.dd-celebrate-show .dd-bag,.dd-celebrate-show .dd-confetti{animation:none;transform:none}.dd-celebrate-show .dd-celebrate-progress:after{animation:none}}\n";document.head.appendChild(style)})();
 window.DDGetProducts=()=>products;window.DDProductImage=id=>productImages[id];window.DDProductPrice=p=>productPrice(p);
+
+const cartScreenStyles=document.createElement('style');
+cartScreenStyles.textContent=`
+#cartOverlay .dd-cart-empty{
+ --cart-empty-ink:#fff5fa;--cart-empty-muted:#e0c8d4;--cart-empty-accent:#f394bf;--cart-empty-bg:#211923;
+ border:1px solid #99647e;border-radius:24px;padding:2rem 1.25rem;text-align:center;
+ background:radial-gradient(ellipse at 50% 15%,#73385166,transparent 70%),var(--cart-empty-bg);color:var(--cart-empty-ink)
+}
+html[data-dd-store-theme=light] #cartOverlay .dd-cart-empty{
+ --cart-empty-ink:#321c29;--cart-empty-muted:#654755;--cart-empty-accent:#a3235b;--cart-empty-bg:#fff8fc;
+ background:radial-gradient(ellipse at 50% 15%,#f4cadd,transparent 70%),var(--cart-empty-bg)
+}
+#cartOverlay .dd-cart-empty-mark{display:grid;place-items:center;width:68px;height:68px;margin:0 auto 1rem;color:var(--cart-empty-accent)}
+#cartOverlay .dd-cart-empty-mark svg{width:48px;height:48px}
+#cartOverlay .dd-cart-empty h3{margin:0;font-size:clamp(1.35rem,6vw,1.8rem);color:var(--cart-empty-ink)}
+#cartOverlay .dd-cart-empty p{margin:.55rem 0 1.2rem;color:var(--cart-empty-muted)}
+#cartOverlay .dd-cart-empty a{display:inline-flex;justify-content:center;align-items:center;min-height:46px;padding:.5rem 1.1rem;border-radius:12px;background:#972456;color:#fff;font-weight:750;text-decoration:none}
+#cartOverlay .dd-cart-empty a:focus-visible{outline:2px solid var(--cart-empty-accent);outline-offset:4px}
+#cartOverlay .dd-cart-is-empty [onclick="openCheckout()"][hidden],#cartOverlay .dd-cart-is-empty .dd-cart-intro button{display:none!important}
+@media(max-width:767px){
+ html.dd-premium-mobile #cartOverlay.open{bottom:calc(70px + env(safe-area-inset-bottom,0px))!important;z-index:90000!important}
+ html.dd-premium-mobile body:has(#cartOverlay.open) .dd-mobile-bottom-nav{display:grid!important;visibility:visible!important;z-index:110000!important}
+ html.dd-premium-mobile #cartOverlay.open .drawer{width:100%!important;height:100%!important;max-height:100%!important;bottom:0!important;box-sizing:border-box;overscroll-behavior:contain}
+ html.dd-premium-mobile #cartOverlay .dd-cart-summary > :is(h3,div:not(.dd-cart-total)){display:none}
+ html.dd-premium-mobile #cartOverlay .dd-cart-summary .dd-cart-total{margin-top:0}
+}
+`;
+document.head.append(cartScreenStyles);

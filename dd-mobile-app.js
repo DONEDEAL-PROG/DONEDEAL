@@ -24,7 +24,7 @@
    const search=document.createElement('form');search.className='dd-desktop-search';search.setAttribute('role','search');search.innerHTML='<input aria-label="Search gadgets" placeholder="Search phones, gadgets, accessories…" type="search"><button type="submit" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></button>';
    search.onsubmit=event=>{event.preventDefault();const value=search.querySelector('input').value.trim(),field=document.getElementById('search');if(field){field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('shop')?.scrollIntoView({behavior:'smooth'})}else location.href='/shop.html?search='+encodeURIComponent(value)+'#shop'};
    const actions=document.createElement('nav');actions.className='dd-desktop-actions';actions.setAttribute('aria-label','Shopping tools');
-   for(const [key,label,href] of [['heart','Wishlist','/wishlist.html'],['cart','Cart','#'],['account','Account','/account.html']]){const el=document.createElement(key==='cart'?'button':'a');el.innerHTML=icons[key]+'<span>'+label+'</span>';if(key==='cart'){el.dataset.ddCartBadgeTarget='1';el.type='button';el.onclick=()=>{if(typeof window.openCart==='function')window.openCart();else location.href='/checkout.html'}}else el.href=href;actions.append(el)}
+   for(const [key,label,href] of [['heart','Wishlist','/wishlist.html'],['cart','Cart','#'],['account','Account','/account.html']]){const el=document.createElement(key==='cart'?'button':'a');el.innerHTML=icons[key]+'<span>'+label+'</span>';if(key==='cart'){el.dataset.ddCartBadgeTarget='1';el.type='button';el.onclick=()=>{if(typeof window.openCart==='function')window.openCart();else location.href='/shop.html?cart=1'}}else el.href=href;actions.append(el)}
    const links=document.createElement('nav');links.className='dd-desktop-links';links.setAttribute('aria-label','Store navigation');for(const [label,href] of [['Home','/'],['Shop all gadgets','/shop.html'],['Track order','/track-order.html'],['Customer support','/support.html']]){const a=document.createElement('a');a.textContent=label;a.href=href;const path=location.pathname.replace(/\.html$/,'');if((href==='/'&&/^\/(index)?$/.test(path))||(href!=='/'&&href.split('#')[0].replace(/\.html$/,'')===path&&!href.includes('#'))){a.setAttribute('aria-current','page')}links.append(a)}
    premiumHeader.append(search,actions,links);
    const query=new URLSearchParams(location.search).get('search'),field=document.getElementById('search');if(query&&field){field.value=query;field.dispatchEvent(new Event('input',{bubbles:true}));search.querySelector('input').value=query}
@@ -73,7 +73,7 @@
     if(key==='cart')el.dataset.ddCartBadgeTarget='1';
     if(key==='cart')el.addEventListener('click',()=>{
       if(typeof window.openCart==='function')window.openCart();
-      else location.href='/checkout.html';
+      else location.href='/shop.html?cart=1';
     });
     if(key==='account')el.addEventListener('click',()=>{
       location.href='/account.html';
