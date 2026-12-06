@@ -125,7 +125,7 @@
     if(matchMedia('(max-width:767px)').matches){
       document.documentElement.classList.add('dd-app-home-refined');
       const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href='/pwa/home-refinement.css?v=1';document.head.append(sheet);
-      const sheet2=document.createElement('link');sheet2.rel='stylesheet';sheet2.href='/pwa/fullbleed-hero.css?v=1';document.head.append(sheet2);
+      const sheet2=document.createElement('link');sheet2.rel='stylesheet';sheet2.href='/pwa/fullbleed-hero.css?v=4';document.head.append(sheet2);
       if(!document.querySelector('.dd-app-search')){
         const form=document.createElement('form');form.className='dd-app-search';form.setAttribute('role','search');
         form.innerHTML='<input type="search" aria-label="Search gadgets" placeholder="Search phones, brands, gadgets…"><button type="submit" aria-label="Search"></button>';
@@ -137,7 +137,7 @@
       const benefits=hero.querySelector('.dd-hero-benefits');
       benefits.innerHTML='<span>'+icon('<path d="M2 5h13v12H2zM15 9h4l3 4v4h-7"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>')+'<span>Free Shipping<br>Worldwide</span></span><span>'+icon('<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>')+'<span>Secure<br>Payments</span></span><span>'+icon('<path d="M3 14v-3a9 9 0 0 1 18 0v3M3 13h4v6H3zM17 13h4v6h-4zM17 19q0 3-5 3"/>')+'<span>24/7 Support</span></span>';
       const brands=document.querySelector('.brandBar');
-      if(brands){const heading=document.createElement('h2');heading.className='dd-app-brand-heading';heading.textContent='Shop by brand';brands.before(heading);}
+      if(brands){const heading=document.createElement('h2');heading.className='dd-app-brand-heading';heading.textContent='Shop by brand';brands.before(heading);benefits.classList.add('dd-brand-benefits');brands.after(benefits);}
     }
     hero.querySelector('button').addEventListener('click',()=>{location.href='/shop.html'});
     document.querySelector('main#home>.hero').before(hero);
@@ -174,7 +174,7 @@ function init(){
  html.dd-app-storefront-v2.dd-premium-mobile.dd-compact-header .dd-app-brand-subtitle{display:none!important}
  html.dd-app-storefront-v2.dd-premium-mobile.dd-compact-header .dd-mobile-premium-header .dd-menu-trigger{top:50%!important;transform:translateY(-50%)!important}
  }`;document.head.append(style);
- const cart=document.getElementById('cartOverlay');const compact=()=>root.classList.toggle('dd-compact-header',!home||!!cart?.classList.contains('open'));compact();if(cart)new MutationObserver(compact).observe(cart,{attributes:true,attributeFilter:['class']});
+ root.classList.add('dd-compact-header');
  const field=document.getElementById('search');
  if(shop&&field){const heading=document.querySelector('#shop .sectionhead h2'),original=heading?.textContent;const paint=()=>{const q=field.value.trim();root.classList.toggle('dd-search-results',!!q);if(heading)heading.textContent=q?'Results for “'+q+'”':original};field.addEventListener('input',paint);const q=new URLSearchParams(location.search).get('search');if(q){field.value=q;field.dispatchEvent(new Event('input',{bubbles:true}));requestAnimationFrame(()=>document.getElementById('shop')?.scrollIntoView())}paint()}
  let namesPromise;
