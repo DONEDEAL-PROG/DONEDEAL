@@ -242,7 +242,7 @@ async function promptPIN({allowSkip=false,purpose="details",recoveryRecords=null
 });
 }
 const RECOVERY_DEVICE='ddPinRecoveryDeviceV1';let recoveredBuffer=null;
-function device(create=false){if(!scope)return null;try{const found=JSON.parse(localStorage.getItem(scoped(RECOVERY_DEVICE))||'null');if(found?.id&&/^[a-f0-9]{64}$/.test(found.secret))return found;if(!create)return null;const entry={id:crypto.randomUUID(),secret:Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('')};localStorage.setItem(scoped(RECOVERY_DEVICE),JSON.stringify(entry));return entry}catch{return null}}
+function device(create=false,kind=RECOVERY_DEVICE){if(!scope)return null;try{const found=JSON.parse(localStorage.getItem(scoped(kind))||'null');if(found?.id&&/^[a-f0-9]{64}$/.test(found.secret))return found;if(!create)return null;const entry={id:crypto.randomUUID(),secret:Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('')};localStorage.setItem(scoped(kind),JSON.stringify(entry));return entry}catch{return null}}
 function readLegacyRecovery(){
  try{
   const stored=JSON.parse(localStorage.getItem(RECOVERY_DEVICE)||'null');
@@ -268,7 +268,7 @@ async function syncRecovery(){
  if(!active)return;
  const revision=epoch;
  try{
-  await recoveryAPI('backup',{records:{...data},member_scope:scope?.startsWith('member:')===true});
+  await recoveryAPI('backup',{records:{...data},member_scope:scope?.startsWith('member:')===true,guest_scope:scope==='guest'});
   if(revision===epoch)localStorage.setItem(scoped('ddPinRecoveryBackedUp'),'1');
  }catch(e){
   if(revision===epoch)document.dispatchEvent(new CustomEvent('dd-vault-error',{detail:'Your PIN is saved on this device, but staff-assisted recovery backup could not be updated. '+e.message}));
@@ -297,13 +297,52 @@ async function recover(requestId,code){
  if(result)recoveredBuffer=null;
  return !!result;
 }
+const CHECKOUT_DEVICE='ddCheckoutDefaultsV1';
+function hasCheckoutDetails(){return !!device(false,CHECKOUT_DEVICE)||has()||mayImport()}
 async function checkoutDetails(){
  await verifyScope();
- if(!scope?.startsWith('member:'))return null;
  const revision=epoch;
+ const defaults=device(false,CHECKOUT_DEVICE);
+ if(defaults){
+  const result=await recoveryAPI('checkout_load',{},defaults);
+  assertScope(revision);
+  return result.details;
+ }
+ if(!has()&&!mayImport())return null;
+ if(scope==='guest'&&!device())return null;
  const result=await recoveryAPI('checkout_details');
  assertScope(revision);
  return result.details;
+}
+async function saveCheckoutDetails(details){
+ await verifyScope();
+ const revision=epoch,defaults=device(true,CHECKOUT_DEVICE);
+ if(!defaults)throw Error('Could not save details on this browser.');
+ await recoveryAPI('checkout_save',{details},defaults);
+ assertScope(revision);
+}
+async function forgetCheckoutDetails(){
+ await verifyScope();
+ const revision=epoch,defaults=device(true,CHECKOUT_DEVICE);
+ if(!defaults)throw Error('Could not update saved details.');
+ // An empty checkout record prevents falling back to a separate PIN vault later.
+ await recoveryAPI('checkout_save',{details:'null'},defaults);
+ assertScope(revision);
+}
+function orderReceipts(){
+ if(!scope)return [];
+ try{const rows=JSON.parse(localStorage.getItem(scoped('ddCheckoutReceiptsV1'))||'[]');return Array.isArray(rows)?rows:[]}
+ catch{return []}
+}
+function orderReceiptWriter(){
+ const revision=epoch;
+ return entry=>{
+  if(revision!==epoch||!scope||!/^DD-[0-9a-f-]{36}$/i.test(entry.id))return;
+  const {id,created_at,total,items}=entry;
+  localStorage.setItem(scoped('ddCheckoutReceiptsV1'),JSON.stringify([
+   {id,created_at,total,items},...orderReceipts().filter(order=>order?.id!==id)
+  ].slice(0,50)));
+ };
 }
 
 let emailResetDialog=null;
@@ -381,7 +420,7 @@ document.addEventListener('dd-verified-customer',paintResetButton);
 document.addEventListener('dd-pin-saved',paintResetButton);
 
 window.DDPrivateVault={
- storage,has,summary,init,selectCustomer,mayImport,checkoutDetails,
+ storage,has,summary,init,selectCustomer,mayImport,checkoutDetails,hasCheckoutDetails,saveCheckoutDetails,forgetCheckoutDetails,orderReceipts,orderReceiptWriter,
  hasMemberScope:()=>scope?.startsWith('member:')===true,
  hasGuestScope:()=>scope==='guest',
  prompt:options=>promptPIN({allowSkip:options?.allowSkip,purpose:options?.purpose,importing:options?.importing}),

@@ -8,6 +8,30 @@ export async function onRequestPost({request,env}){
  if(Number(request.headers.get('content-length')||0)>260000)return json({error:'Request too large'},413);
  try{
   const raw=await request.text();if(raw.length>260000)return json({error:'Request too large'},413);const b=JSON.parse(raw);
+  if(['checkout_save','checkout_load'].includes(b.action)){
+   if(!uuid(b.profile_id)||!await rate(request,env,'checkout-defaults',60,3600))return json({error:'Saved checkout details unavailable.'},429);
+   const secret=(request.headers.get('Authorization')||'').replace(/^Bearer /,'');
+   if(!/^[a-f0-9]{64}$/.test(secret))return json({error:'Invalid browser credential.'},401);
+   const sessionResponse=await getCustomerSession({request,env});
+   if(!sessionResponse.ok)return json({error:'Unable to verify your session.'},503);
+   const session=await sessionResponse.json();
+   const owner=session.authenticated===true?'checkout:member:'+session.customer.id:'checkout:guest';
+   const db=env.DB,digest=await hash(secret);
+   const existing=await db.prepare('SELECT * FROM dd_pin_profiles WHERE id=?').bind(b.profile_id).first();
+   if(existing&&(existing.device_hash!==digest||(await openProfile(existing.encrypted_data,env,b.profile_id)).owner!==owner))
+    return json({error:'These details are unavailable for this account.'},403);
+   if(b.action==='checkout_load'){
+    const saved=existing?await openProfile(existing.encrypted_data,env,b.profile_id):null;
+    return json({details:saved?.records.doneDealCheckoutDetailsV1||null});
+   }
+   const records={doneDealCheckoutDetailsV1:b.details};
+   if(!validRecords(records)||typeof b.details!=='string'||b.details.length>4000)return json({error:'Invalid checkout details.'},400);
+   const encrypted=await seal(records,env,b.profile_id,owner);
+   const saved=await db.prepare(`INSERT INTO dd_pin_profiles(id,device_hash,encrypted_data,created_at,updated_at)
+    VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET encrypted_data=excluded.encrypted_data,updated_at=excluded.updated_at
+    WHERE device_hash=excluded.device_hash AND dd_pin_profiles.encrypted_data=?`).bind(b.profile_id,digest,encrypted,now(),now(),existing?.encrypted_data??null).run();
+   return saved.meta?.changes?json({ok:true}):json({error:'Unable to save checkout details.'},403);
+  }
   if(b.action==='backup'){
    if(!await rate(request,env,'backup',240,3600))return json({error:'Too many backup attempts. Please try later.'},429);
    if(!uuid(b.profile_id)||!validRecords(b.records))return json({error:'Invalid recovery backup'},400);
@@ -23,7 +47,7 @@ export async function onRequestPost({request,env}){
    const customer=session.authenticated===true?session.customer:null;
    const saved=existing?await openProfile(existing.encrypted_data,env,b.profile_id):null;
    if(saved?.owner&&!ownsProfile(saved,customer))return json({error:'This backup belongs to another account.'},403);
-   const owner=saved?.owner||(b.member_scope===true&&customer&&(!saved||ownsProfile(saved,customer))?customer.id:null);
+   const owner=saved?.owner||(b.member_scope===true&&customer&&(!saved||ownsProfile(saved,customer))?customer.id:!customer&&b.guest_scope===true&&!existing?'guest-vault':null);
    const encrypted=await seal(b.records,env,b.profile_id,owner);
    const result=await env.DB.prepare('INSERT INTO dd_pin_profiles(id,device_hash,encrypted_data,created_at,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET encrypted_data=excluded.encrypted_data,updated_at=excluded.updated_at WHERE device_hash=excluded.device_hash').bind(b.profile_id,digest,encrypted,now(),now()).run();if(!result.meta?.changes)return json({error:'Backup could not be authorized'},403);
    return json({ok:true});
@@ -31,18 +55,20 @@ export async function onRequestPost({request,env}){
   const p=await profile(request,env,b.profile_id);if(!p)return json({error:'No recovery backup is registered for this browser. Contact support.'},404);
   const memberAction=['claim_legacy','checkout_details','email_request','email_verify'].includes(b.action);
   const saved=await openProfile(p.encrypted_data,env,p.id);
+  if(saved.owner?.startsWith('checkout:'))return json({error:'This profile is for checkout only.'},403);
   if(memberAction||saved.owner){
    const emailAction=b.action==='email_request'||b.action==='email_verify';
    const sessionResponse=await getCustomerSession({request,env});
    if(!sessionResponse.ok)return json({error:'Unable to verify your account.'},503);
    const session=await sessionResponse.json();
    const customer=session.authenticated===true?session.customer:null;
-   if(!customer&&emailAction&&!saved.owner){
+   if(!customer&&b.action==='checkout_details'&&saved.owner==='guest-vault')return json({details:saved.records.doneDealCheckoutDetailsV1||null});
+   if(!customer&&emailAction&&(!saved.owner||saved.owner==='guest-vault')){
     if(!await rate(request,env,b.action,60,3600))return json({error:'Try again later.'},429);
     return emailReset(request,env,b,null,null,p.id,saved.records);
    }
-   if(!customer)return json({error:'Sign in to use your saved details.'},401);
-   if(!ownsProfile(saved,customer))return json({error:'These saved details could not be verified for your account.'},403);
+   if(!customer&&saved.owner!=='guest-vault')return json({error:'Sign in to use your saved details.'},401);
+   if(!(saved.owner==='guest-vault'&&!customer)&&!ownsProfile(saved,customer))return json({error:'These saved details could not be verified for your account.'},403);
    if(memberAction){
     if(!await rate(request,env,b.action,60,3600))return json({error:'Try again later.'},429);
     if(b.action==='claim_legacy')return json({ok:true});
