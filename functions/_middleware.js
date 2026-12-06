@@ -5,7 +5,7 @@ const entryPages=/^\/(?:account|support)(?:\.html)?\/?$/i;
 const storefrontPages=/^\/(?:|(?:index|shop|brand-[a-z0-9-]+)(?:\.html)?\/?)$/i;
 const catalogApi=/^\/api\/catalog\/?$/i;
 const protectedApis=/^\/api\/(?:catalog|quote|create-checkout|track-order|cancel-order|pin-recovery|vip)(?:\/|$)/i;
-const authApis=/^\/api\/vip\/(?:otp|session)\/?$/i;
+const authApis=/^\/api\/vip\/(?:otp|session|credentials)\/?$/i;
 
 export async function onRequest(context){
  const {request,env,next}=context;

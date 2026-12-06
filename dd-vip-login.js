@@ -8,7 +8,78 @@ welcome.innerHTML=`<div class="dd-vip-wordmark"><img src="/done-deal-mark.png" w
 <h2>Exclusivity awaits.</h2>
 <p>Your VIP membership opens the door to rewards, member offers, and a smoother way to shop for your next gadget.</p>
 <ul aria-label="VIP member benefits"><li>Earn rewards on eligible purchases</li><li>Access member offers</li><li>Save your favorites and track orders</li></ul>`;
-panel.append(welcome,signIn);host.prepend(panel);const form=panel.querySelector('form'),email=panel.querySelector('#vipEmail'),code=panel.querySelector('#vipCode'),box=panel.querySelector('#vipCodeBox'),submit=form.querySelector('[type=submit]'),resend=panel.querySelector('#vipResend'),logout=panel.querySelector('#vipLogout'),status=panel.querySelector('[role=status]');let challenge=null,busy=false;async function api(path,body){const r=await fetch('/api/vip/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'Unable to continue');return d}const invite=document.createElement('section');invite.hidden=true;invite.className='dd-elite-invite';panel.append(invite);
+panel.append(welcome,signIn);host.prepend(panel);const form=panel.querySelector('form'),email=panel.querySelector('#vipEmail'),code=panel.querySelector('#vipCode'),box=panel.querySelector('#vipCodeBox'),submit=form.querySelector('[type=submit]'),resend=panel.querySelector('#vipResend'),logout=panel.querySelector('#vipLogout'),status=panel.querySelector('[role=status]');let challenge=null,busy=false,flow='signup',credentialProof=null,verifiedEmail='';
+const controls=document.createElement('div');
+controls.className='dd-vip-auth-choices';
+controls.innerHTML='<button type="button" data-flow="signup">Sign in <small>New customer</small></button><button type="button" data-flow="login">Log in <small>Existing member</small></button>';
+const passwordLogin=document.createElement('form');
+passwordLogin.hidden=true;
+passwordLogin.innerHTML='<label for="ddLoginUsername">Username</label><input id="ddLoginUsername" autocomplete="username" maxlength="30" required><label for="ddLoginPassword">Password</label><input id="ddLoginPassword" type="password" autocomplete="current-password" maxlength="256" required><button type="submit">Log in</button><button type="button" class="dd-vip-recovery"><span><strong>Forgot your password?</strong><small>Log in with an email code</small></span><span aria-hidden="true">→</span></button>';
+const setup=document.createElement('form');
+const setupDialog=document.createElement('dialog');
+setupDialog.className='dd-credentials-dialog';
+setupDialog.setAttribute('aria-labelledby','ddCredentialsTitle');
+setup.innerHTML='<h2 id="ddCredentialsTitle">Set up your login</h2><p>Choose a username and password for next time.</p><label for="ddSetUsername">Username</label><input id="ddSetUsername" autocomplete="username" minlength="4" maxlength="30" pattern="[a-zA-Z0-9_]{4,30}" required aria-describedby="ddUsernameHint"><small id="ddUsernameHint">4–30 letters, numbers, or underscores.</small><label for="ddSetPassword">New password</label><input id="ddSetPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required aria-describedby="ddPasswordHint"><small id="ddPasswordHint">At least 8 characters and one special character.</small><p class="dd-credentials-status" role="status" aria-live="polite"></p><button type="submit">Save username and password</button><button class="dd-vip-text-action" type="button">Continue without changing password</button>';
+const manage=document.createElement('button');
+manage.type='button';
+manage.className='dd-vip-text-action';
+manage.textContent='Set or change username and password';
+manage.hidden=true;
+form.before(controls,passwordLogin);
+setupDialog.append(setup);
+document.body.append(setupDialog);
+const setupStatus=setup.querySelector('[role=status]');
+logout.after(manage);
+function clearCode(){
+ challenge=null;email.readOnly=false;box.hidden=true;code.disabled=true;code.required=false;code.value='';resend.hidden=true;submit.textContent='Continue with email';
+}
+function selectFlow(next,useCode=false){
+ if(busy)return;
+ flow=next;clearCode();status.textContent='';
+ form.hidden=next==='login'&&!useCode;
+ passwordLogin.hidden=!form.hidden;
+ controls.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.flow===next)));
+}
+for(const button of controls.querySelectorAll('button'))button.onclick=()=>selectFlow(button.dataset.flow);
+passwordLogin.querySelector('[type=button]').onclick=()=>{selectFlow('login',true);email.focus()};
+manage.onclick=()=>{
+ selectFlow('login',true);
+ email.value=verifiedEmail;email.readOnly=true;manage.hidden=true;
+ form.querySelector('[type=submit]').focus();
+};
+async function finishAuthentication(){
+ const session=await api('session');
+ signed(session);
+ notifySessionChange();
+ return session;
+}
+passwordLogin.addEventListener('submit',async event=>{
+ event.preventDefault();if(busy)return;
+ busy=true;const button=passwordLogin.querySelector('[type=submit]');button.disabled=true;
+ try{
+  await api('credentials',{action:'login',username:passwordLogin.elements.ddLoginUsername.value,password:passwordLogin.elements.ddLoginPassword.value});
+  passwordLogin.reset();
+  if((await finishAuthentication()).vip_linked)resumeAfterLink();
+ }catch(error){status.textContent=error.message}
+ finally{busy=false;button.disabled=false}
+});
+function closeSetup(){
+ setup.reset();setupDialog.close();setupStatus.textContent='';credentialProof=null;manage.hidden=false;manage.focus();
+ resumeAfterLink();
+}
+setup.querySelector('[type=button]').onclick=()=>{if(!busy)closeSetup()};
+setupDialog.addEventListener('cancel',event=>{event.preventDefault();if(!busy)closeSetup()});
+setup.addEventListener('submit',async event=>{
+ event.preventDefault();if(busy)return;
+ busy=true;setupStatus.textContent='';const button=setup.querySelector('[type=submit]');button.disabled=true;
+ try{
+  await api('credentials',{action:'save',proof:credentialProof,username:setup.elements.ddSetUsername.value,password:setup.elements.ddSetPassword.value});
+  status.textContent='Your login details were saved.';
+  closeSetup();
+ }catch(error){setupStatus.textContent=error.message}
+ finally{busy=false;button.disabled=false}
+});
+selectFlow('signup');async function api(path,body){const r=await fetch('/api/vip/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'Unable to continue');return d}const invite=document.createElement('section');invite.hidden=true;invite.className='dd-elite-invite';panel.append(invite);
 const eliteStyle=document.createElement('style');eliteStyle.textContent=`
 #ddVipLogin .dd-elite-invite{box-sizing:border-box;max-width:490px;margin:24px auto;padding:36px 22px;text-align:center;background:radial-gradient(ellipse at top,#28241d,#101010 70%);border:1px solid #8e7955;outline:1px solid #51432e;outline-offset:-7px;border-radius:2px;color:#e9d9bb}
 #ddVipLogin .dd-elite-invite[hidden],#ddVipLogin .dd-elite-invite [hidden]{display:none!important}
@@ -41,7 +112,7 @@ function signed(d){
  const customer=d.vip_linked===true&&typeof d.customer?.id==='string'?d.customer:null;
  window.DDPrivateVault?.selectCustomer(customer);
  document.dispatchEvent(new CustomEvent('dd-verified-customer',{detail:customer}));
- memberName(d);celebrationAccount=d.authenticated?String(d.customer?.email||'').trim().toLowerCase():null;window.dispatchEvent(new Event('dd-account-changed'));membership(d.authenticated);invitations(d.authenticated);form.hidden=!!d.authenticated;logout.hidden=!d.authenticated;panel.querySelector('h3').textContent=d.authenticated?'Your account':'Sign in to DONEDEAL VIP';panel.querySelector('.dd-login-intro').hidden=!!d.authenticated;panel.querySelector('.dd-login-note').hidden=!!d.authenticated;status.textContent=d.authenticated?'Verified account: '+(d.customer?.email||email.value):''}async function run(send){if(busy)return;busy=true;submit.disabled=resend.disabled=true;try{if(send){const d=await api('otp',{action:'request',email:email.value});challenge=d.challenge;email.readOnly=true;box.hidden=false;code.disabled=false;code.required=true;code.value='';submit.textContent='Verify code';resend.hidden=false;status.textContent='Check your email for a six-digit code.';code.focus()}else{await api('otp',{action:'verify',email:email.value,challenge,code:code.value});const session=await api('session');signed(session);notifySessionChange();if(session.vip_linked)resumeAfterLink()}}catch(e){status.textContent=e.message}finally{busy=false;submit.disabled=resend.disabled=false}}form.addEventListener('submit',e=>{e.preventDefault();run(!challenge)});resend.onclick=()=>run(true);logout.onclick=async()=>{if(logout.disabled)return;logout.disabled=true;try{await window.DDPrivateVault?.flush().catch(()=>{});let push=null;if(['feature-vip-rewards-review.donedeal-51i.pages.dev','donedealgadgets.com','www.donedealgadgets.com'].includes(location.hostname)&&'serviceWorker'in navigator){const reg=await navigator.serviceWorker.getRegistration('/');push=await reg?.pushManager?.getSubscription()}await api('session',push?{push_endpoint:push.endpoint}:{});
+ memberName(d);celebrationAccount=d.authenticated?String(d.customer?.email||'').trim().toLowerCase():null;window.dispatchEvent(new Event('dd-account-changed'));membership(d.authenticated);invitations(d.authenticated);verifiedEmail=d.customer?.email||'';controls.hidden=!!d.authenticated;form.hidden=!!d.authenticated;passwordLogin.hidden=true;if(setupDialog.open)setupDialog.close();setup.reset();setupStatus.textContent='';credentialProof=null;manage.hidden=!d.vip_linked;logout.hidden=!d.authenticated;if(!d.authenticated){flow='signup';controls.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.flow===flow)))}panel.querySelector('h3').textContent=d.authenticated?'Your account':'Sign in to DONEDEAL VIP';panel.querySelector('.dd-login-intro').hidden=!!d.authenticated;panel.querySelector('.dd-login-note').hidden=!!d.authenticated;status.textContent=d.authenticated?'Verified account: '+(d.customer?.email||email.value):''}async function run(send){if(busy)return;busy=true;submit.disabled=resend.disabled=true;try{if(send){const d=await api('otp',{action:'request',email:email.value});challenge=d.challenge;email.readOnly=true;box.hidden=false;code.disabled=false;code.required=true;code.value='';submit.textContent='Verify code';resend.hidden=false;status.textContent='Check your email for a six-digit code.';code.focus()}else{const result=await api('otp',{action:'verify',email:email.value,challenge,code:code.value,flow});const session=await finishAuthentication();if(session.vip_linked&&result.credential_proof){credentialProof=result.credential_proof;manage.hidden=true;setup.querySelector('h2').textContent=flow==='login'?'Forgot your password?':'Set up your username and password';setup.querySelector('p').textContent=flow==='login'?'Create a new password, or continue with your email-code login.':'Create these now for a quicker login next time.';setup.elements.ddSetUsername.value=result.username||'';setupDialog.showModal();(result.username?setup.elements.ddSetPassword:setup.elements.ddSetUsername).focus()}else if(session.vip_linked)resumeAfterLink()}}catch(e){status.textContent=e.message}finally{busy=false;submit.disabled=resend.disabled=false}}form.addEventListener('submit',e=>{e.preventDefault();run(!challenge)});resend.onclick=()=>run(true);logout.onclick=async()=>{if(logout.disabled)return;logout.disabled=true;try{await window.DDPrivateVault?.flush().catch(()=>{});let push=null;if(['feature-vip-rewards-review.donedeal-51i.pages.dev','donedealgadgets.com','www.donedealgadgets.com'].includes(location.hostname)&&'serviceWorker'in navigator){const reg=await navigator.serviceWorker.getRegistration('/');push=await reg?.pushManager?.getSubscription()}await api('session',push?{push_endpoint:push.endpoint}:{});
  notifySessionChange();
  challenge=null;email.value='';code.value='';email.readOnly=false;box.hidden=true;code.disabled=true;code.required=false;resend.hidden=true;submit.textContent='Continue with email';signed({authenticated:false});
  if(push)try{await push.unsubscribe()}catch{}

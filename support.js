@@ -4,8 +4,12 @@
 
 const $=id=>document.getElementById(id);
 
-const storageKey='dd_support_guest_v1';
-const historyKey='dd_support_guest_history_v1';
+const sessionChangeKey='dd-member-session-change';
+let memberId=null;
+let sessionCheck=0;
+let conversationScope=0;
+const storageKey=()=>`dd_support_member_v2:${memberId}`;
+const historyKey=()=>`dd_support_member_history_v2:${memberId}`;
 
 let ticket=null;
 let mode='ticket';
@@ -215,9 +219,10 @@ function normalizeTicket(item){
 }
 
 function readHistory(){
+  if(!memberId)return [];
   try{
     const raw=JSON.parse(
-      localStorage.getItem(historyKey)||'[]'
+      localStorage.getItem(historyKey())||'[]'
     );
 
     if(!Array.isArray(raw))return [];
@@ -242,20 +247,21 @@ function readHistory(){
 }
 
 function saveTicket(){
+  if(!memberId)return;
   try{
     if(ticket){
       localStorage.setItem(
-        storageKey,
+        storageKey(),
         JSON.stringify(ticket)
       );
     }else{
-      localStorage.removeItem(storageKey);
+      localStorage.removeItem(storageKey());
     }
   }catch{}
 }
 
 function saveHistory(item){
-  if(!validSavedTicket(item))return;
+  if(!memberId||!validSavedTicket(item))return;
 
   const saved=normalizeTicket(item);
 
@@ -268,7 +274,7 @@ function saveHistory(item){
 
   try{
     localStorage.setItem(
-      historyKey,
+      historyKey(),
       JSON.stringify(updated)
     );
   }catch{}
@@ -283,11 +289,12 @@ function renderHistory(){
   if(!container||!count)return;
 
   const history=readHistory();
+  count.hidden=!memberId;
 
   // Include the current ticket even if it was
   // created before history storage existed.
   if(
-    validSavedTicket(ticket)&&
+    memberId&&validSavedTicket(ticket)&&
     !history.some(item=>item.id===ticket.id)
   ){
     history.unshift(normalizeTicket(ticket));
@@ -302,11 +309,11 @@ function renderHistory(){
     empty.className='info-box';
 
     const title=document.createElement('strong');
-    title.textContent='No saved conversations yet';
+    title.textContent=memberId?'No saved conversations yet':'Sign in to view saved conversations';
 
     const description=document.createElement('p');
     description.textContent=
-      'Your support conversations will appear here after you create one.';
+      memberId?'Your support conversations will appear here after you create one.':'You can still create a ticket or start live support from this page.';
 
     empty.append(title,description);
     container.append(empty);
@@ -753,6 +760,7 @@ form.addEventListener('submit',async event=>{
   feedback('Submitting request…');
 
   const selectedMode=mode;
+  const scope=conversationScope;
   const endpoint=selectedMode==='live'?'/api/support/live':'/api/support/tickets';
   const payload={
     name:$('name').value.trim(),
@@ -766,6 +774,7 @@ form.addEventListener('submit',async event=>{
     const data=await json(endpoint,{
       method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)
     });
+    if(scope!==conversationScope)return;
     ticket={
       id:data.id,access:data.access,mode:selectedMode,subject:payload.subject,savedAt:new Date().toISOString()
     };
@@ -781,7 +790,7 @@ form.addEventListener('submit',async event=>{
     note(selectedMode==='live'?'Live Agent request created. Keep this page open while waiting.':'Ticket created.');
     await Promise.all([refreshAll(),selectedMode==='live'?refreshAvailability():Promise.resolve()]);
   }catch(error){
-    feedback(error.message);
+    if(scope===conversationScope)feedback(error.message);
   }finally{
     creating=false;
     button.disabled=$('supportBack').disabled=$('chooseLive').disabled=$('chooseTicket').disabled=false;
@@ -890,33 +899,61 @@ syncViewport();
 syncTopic();
 showStep(0,false);
 resetComposer();
-// Restore current conversation.
-try{
-  const saved=JSON.parse(
-    localStorage.getItem(storageKey)||'null'
-  );
+function setMember(next){
+  if(next===memberId)return;
+  memberId=next;
+  conversationScope++;
+  ticket=null;
+  lastMessages='';
+  $('messages').replaceChildren();
+  $('ticketInfo').textContent='';
+  resetComposer();
+  form.reset();
+  syncTopic();
+  showStep(0,false);
+  feedback('');
+  note('');
+  $('chatNotice').textContent='';
 
-  if(validSavedTicket(saved)){
-    ticket=normalizeTicket(saved);
+  if(memberId){
+    try{
+      const saved=JSON.parse(localStorage.getItem(storageKey())||'null');
+      if(validSavedTicket(saved))ticket=normalizeTicket(saved);
+    }catch{}
   }
-}catch{}
-
-setMode(ticket?.mode||'ticket');
-show();
-
-if(ticket){
-  saveHistory(ticket);
-  refreshAll();
-
-  if(ticket.mode==='live'){
-    renderLiveState(
-      'waiting',
-      'Checking your Live Agent status...'
-    );
-
-    refreshAvailability();
+  setMode(ticket?.mode||'ticket');
+  show();
+  if(ticket){
+    refreshAll();
+    if(ticket.mode==='live')refreshAvailability();
   }
 }
+
+async function checkMember(){
+  const check=++sessionCheck;
+  let next=null;
+  try{
+    const response=await fetch('/api/vip/session',{cache:'no-store',credentials:'same-origin'});
+    if(response.ok){
+      const session=await response.json();
+      if(session.vip_linked===true&&typeof session.customer?.id==='string')next=session.customer.id;
+    }
+  }catch{}
+  if(check===sessionCheck)setMember(next);
+}
+
+window.addEventListener('storage',event=>{
+  if(event.key!==sessionChangeKey)return;
+  setMember(null);
+  checkMember();
+});
+window.addEventListener('pageshow',event=>{if(event.persisted)checkMember()});
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible')checkMember();
+});
+setMode('ticket');
+show();
+checkMember();
 
 // Refresh messages and queue every 5 seconds.
 setInterval(()=>{
