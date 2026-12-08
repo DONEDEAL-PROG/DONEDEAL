@@ -16,7 +16,7 @@ if(params.get('gateway')==='jdpay'){
  function hostedFrameUrl(url){
   try{
    const parsed=new URL(url);
-   if(parsed.origin==='https://api.xdpay.it'&&parsed.pathname.startsWith('/pay/'))return parsed.href;
+   if(parsed.origin==='https://api.xdpay.it.com'&&parsed.pathname.startsWith('/pay/'))return parsed.href;
   }catch{}
   return null;
  }
