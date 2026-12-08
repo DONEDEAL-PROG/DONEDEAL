@@ -14,14 +14,33 @@
  #jdPayDialog{width:100%;height:100dvh;border:0;border-radius:0}
  #jdPayDialog .jd-pay-header{padding:calc(12px + env(safe-area-inset-top)) 16px 12px}
 }
-</style></head><body class="dd-unified-secondary"><div class="card"><h1>Done Deal — Payment status</h1><p id="message">Checking your order securely…</p><p id="ref"></p><section id="jdPayQr" hidden><img id="jdPayQrImage" alt="QR Ph payment code for this order" referrerpolicy="no-referrer" width="256" height="256" style="display:block;max-width:100%;height:auto;background:#fff;padding:8px;border-radius:12px"><p>Scan with your QR Ph wallet, or save the image and upload it in your wallet app.</p></section><dialog id="jdPayDialog" aria-labelledby="jdPayTitle">
+</style><style>
+body.jd-pay-page #paymentCard{box-sizing:border-box;width:min(100% - 32px,560px);max-width:none;margin:40px auto;padding:clamp(24px,5vw,40px);color:#f7f4f7;background:#201d25;border:1px solid #493b49;border-radius:24px;box-shadow:0 20px 72px #0b080d66;overflow-wrap:anywhere}
+.jd-pay-page #jdPayBadge{display:inline-flex;align-items:center;padding:6px 11px;border-radius:999px;background:#3b2b37;color:#f9cce7;font-size:13px;font-weight:650}
+.jd-pay-page #jdPayBadge[data-state="paid"]{background:#193b30;color:#b8f5d9}
+.jd-pay-page #jdPayBadge[data-state="failed"]{background:#47252e;color:#ffd1dc}
+.jd-pay-page #paymentHeading{font-size:clamp(27px,5vw,38px);line-height:1.1;letter-spacing:-.035em;margin:16px 0 10px;color:#fff}
+.jd-pay-page #message{line-height:1.55;margin:0 0 22px;color:#dfd3dd}
+.jd-pay-page #ref{margin:0 0 22px;padding:12px 14px;background:#16141a;border:1px solid #3d333e;border-radius:12px;color:#dfd3dd;font-size:13px}
+.jd-pay-page #paymentCard button,.jd-pay-page #jdPayLink{display:inline-flex;align-items:center;justify-content:center;min-height:44px;box-sizing:border-box;padding:9px 15px;border-radius:12px;border:1px solid #685064;background:#2b2330;color:#fff;font:600 14px/1.25 system-ui;text-decoration:none;cursor:pointer}
+.jd-pay-page #paymentCard button[hidden],.jd-pay-page #jdPayLink[hidden]{display:none}
+.jd-pay-page #paymentCard #jdPayReopen{background:#f687bd;color:#22111d;border-color:#f687bd}
+.jd-pay-page #paymentCard button:disabled{opacity:.55;cursor:wait}
+.jd-pay-page .jd-pay-shop{display:inline-block;margin:12px 0 0;color:#ff9dcb;text-underline-offset:4px}
+.jd-pay-page #jdPayRefresh:not([hidden])+.jd-pay-shop{margin-left:14px}
+.jd-pay-page #paymentCard :focus-visible{outline:2px solid #ff9dcb;outline-offset:3px}
+</style></head><body class="dd-unified-secondary"><main class="card" id="paymentCard"><span id="jdPayBadge" hidden>Checking payment</span><h1 id="paymentHeading">DoneDeal payment status</h1><p id="message" role="status">Checking your order securely…</p><p id="ref"></p><section id="jdPayQr" hidden><img id="jdPayQrImage" alt="QR Ph payment code for this order" referrerpolicy="no-referrer" width="256" height="256" style="display:block;max-width:100%;height:auto;background:#fff;padding:8px;border-radius:12px"><p>Scan with your QR Ph wallet, or save the image and upload it in your wallet app.</p></section><dialog id="jdPayDialog" aria-labelledby="jdPayTitle">
  <header class="jd-pay-header">
   <div><h2 id="jdPayTitle">Pay with QR Ph</h2><p>Scan with your bank or e-wallet app</p></div>
   <form method="dialog"><button type="submit" class="jd-pay-close" autofocus aria-label="Close payment window">×</button></form>
  </header>
  <iframe id="jdPayFrame" title="Secure QR Ph payment" referrerpolicy="no-referrer" sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>
-</dialog><p><button type="button" id="jdPayReopen" hidden>Show QR Ph</button></p><p><a id="jdPayLink" hidden rel="noreferrer">Open secure payment page</a></p><button type="button" id="jdPayRefresh" hidden>Check payment status</button><a href="shop.html">Continue shopping</a></div><script>const id=new URLSearchParams(location.search).get('order');const m=document.getElementById('message');document.getElementById('ref').textContent=id?'Order reference: '+id:'';async function check(){if(!id){m.textContent='No order reference provided.';return}try{const r=await fetch('/api/order-status?order='+encodeURIComponent(id));const d=await r.json();if(!r.ok)throw Error(d.error||'Unable to check status');if(d.status==='paid'){m.textContent='Payment confirmed. Thank you for your order!';localStorage.removeItem('doneDealCart')}else if(d.status==='pending'){m.textContent='Payment not yet confirmed. Please wait or check again shortly.'}else m.textContent='Order status: '+d.status}catch(e){m.textContent=e.message}}const params=new URLSearchParams(location.search);
+</dialog><p><button type="button" id="jdPayReopen" hidden>Show QR Ph</button></p><p><a id="jdPayLink" hidden rel="noreferrer">Open secure payment page</a></p><button type="button" id="jdPayRefresh" hidden>Check payment status</button><a class="jd-pay-shop" href="shop.html">Continue shopping</a></main><script>const id=new URLSearchParams(location.search).get('order');const m=document.getElementById('message');document.getElementById('ref').textContent=id?'Order reference: '+id:'';async function check(){if(!id){m.textContent='No order reference provided.';return}try{const r=await fetch('/api/order-status?order='+encodeURIComponent(id));const d=await r.json();if(!r.ok)throw Error(d.error||'Unable to check status');if(d.status==='paid'){m.textContent='Payment confirmed. Thank you for your order!';localStorage.removeItem('doneDealCart')}else if(d.status==='pending'){m.textContent='Payment not yet confirmed. Please wait or check again shortly.'}else m.textContent='Order status: '+d.status}catch(e){m.textContent=e.message}}const params=new URLSearchParams(location.search);
 if(params.get('gateway')==='jdpay'){
+ document.body.classList.add('jd-pay-page');
+ const badge=document.getElementById('jdPayBadge');
+ const heading=document.getElementById('paymentHeading');
+ badge.hidden=false;
  const link=document.getElementById('jdPayLink');
  const refresh=document.getElementById('jdPayRefresh');
  const qr=document.getElementById('jdPayQr');
@@ -58,6 +77,9 @@ if(params.get('gateway')==='jdpay'){
    const r=await fetch('/api/jdpay-status?order='+encodeURIComponent(id||''),{cache:'no-store'});
    const d=await r.json();
    if(!r.ok)throw Error(d.error||'Unable to check payment.');
+   badge.dataset.state=d.status;
+   badge.textContent=d.status==='paid'?'Paid':d.status==='failed'?'Payment failed':'Awaiting payment';
+   heading.textContent=d.status==='paid'?'Payment confirmed':d.status==='failed'?'Payment unsuccessful':'Pay for your pickup order';
    if(d.status==='pending'&&d.payment_url)link.href=d.payment_url;
    else link.removeAttribute('href');
    if(qrUrl!==d.qr_image_url){
@@ -66,7 +88,7 @@ if(params.get('gateway')==='jdpay'){
     if(qrUrl)image.src=qrUrl;
     else image.removeAttribute('src');
    }else if(qr.hidden){showFallback()}
-   m.textContent=d.status==='paid'?'Payment confirmed. Thank you for your order!':
+   m.textContent=d.status==='paid'?'Thanks for your order. The DoneDeal team will confirm your pickup details.':
     d.status==='failed'?'Payment failed. You can place a new order.':
     !qr.hidden?'Scan the QR Ph code to pay. This page will check your payment status.':
     d.payment_url?'Payment is pending. Open the secure payment page if no QR appears here.':
