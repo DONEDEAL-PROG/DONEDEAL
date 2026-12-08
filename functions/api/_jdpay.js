@@ -34,8 +34,14 @@ export async function gatewayRequest(env, endpoint, fields) {
   method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body),
   redirect: 'error', signal: AbortSignal.timeout(10000)
  });
- if (!response.ok) return null;
- return response.json();
+ const result = await response.json().catch(() => null);
+ if (!response.ok || !result) {
+  const code = typeof result?.code === 'string' && /^[A-Z][A-Z_0-9]{0,49}$/.test(result.code) ? result.code : null;
+  const error = new Error('JDPay request failed');
+  error.gatewayDiagnostic = { http_status: response.status, code };
+  throw error;
+ }
+ return result;
 }
 
 export function paymentUrl(result) {

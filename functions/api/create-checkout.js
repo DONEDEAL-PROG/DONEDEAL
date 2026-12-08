@@ -79,7 +79,10 @@ export async function onRequestPost({request,env}){
      bank_code:'qrph',callback_url:origin+'/api/jdpay-callback',return_url:origin+statusPath});
     const url=deposit?.status==='1'&&deposit.order_id===id&&amountMatches(deposit.amount,net)?paymentUrl(deposit):null;
     if(url)await env.DB.prepare("UPDATE store_jdpay_payments SET payment_url=? WHERE order_id=? AND state='pending'").bind(url,id).run();
-   }catch{ /* Preserve the order reference so an uncertain deposit can be reconciled. */ }
+    if(!url)console.warn('JDPay transfer returned no usable payment link',{order_id:id});
+   }catch(error){
+    console.warn('JDPay transfer could not be completed',{order_id:id,...(error.gatewayDiagnostic??{code:error.name==='TimeoutError'?'TIMEOUT':'REQUEST_ERROR'})});
+   }
    return json({ok:true,order_id:id,subtotal:quote.total,discount,total:net,status:'pending',payment_status_url:statusPath},201);
   }
   return json({ok:true,order_id:id,subtotal:quote.total,discount,total:net,status:'pending',message:'Order request received. No payment has been collected. We will contact you to confirm availability and any shipping fees.'},201);
