@@ -48,3 +48,56 @@ html body.dd-checkout :is(.checkout-action,#useDefaultDetails)[hidden] { display
  .dd-checkout .checkout-step-actions .primary{width:100%}
  .dd-checkout:has(#checkout-review[hidden]) #checkoutForm{padding-bottom:0}
 }
+
+#success .continue-link,#success .confirmation-support{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:12px;
+ min-height:46px;
+ padding:12px 14px;
+ border:1px solid var(--border);
+ border-radius:12px;
+ color:var(--text);
+ text-align:left;
+ text-decoration:none;
+ transition:background-color .18s,border-color .18s
+}
+#success .continue-link{
+ margin-top:12px;
+ font-size:13px;
+ font-weight:650;
+ background:var(--field)
+}
+#success .continue-link [aria-hidden],#success .confirmation-support-arrow{
+ color:var(--pink);
+ flex:none;
+ font-size:17px;
+ line-height:1
+}
+#success .confirmation-support{
+ margin-top:14px;
+ background:var(--panel)
+}
+#success .confirmation-support small,#success .confirmation-support strong{
+ display:block;
+ line-height:1.35
+}
+#success .confirmation-support small{color:var(--muted);font-size:12px;margin-bottom:3px}
+#success .confirmation-support strong{font-size:13px;font-weight:650}
+#success .confirmation-support-arrow{
+ display:grid;
+ place-items:center;
+ width:30px;
+ height:30px;
+ border-radius:50%;
+ background:var(--soft)
+}
+#success .continue-link:hover,#success .confirmation-support:hover{
+ border-color:var(--pink);
+ background:var(--soft)
+}
+#success .continue-link:focus-visible,#success .confirmation-support:focus-visible{
+ outline:2px solid var(--pink);
+ outline-offset:3px
+}
