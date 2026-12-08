@@ -1,0 +1,63 @@
+#printReceipt{
+ width:100%;
+ font:inherit;
+ cursor:pointer;
+}
+#printReceipt[hidden]{display:none}
+
+@media print{
+ @page{margin:15mm}
+ html:has(body.dd-paid-receipt),body.dd-paid-receipt{
+  display:block!important;
+  width:auto!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:0!important;
+  background:#fff!important;
+  color:#111!important;
+  font:11pt/1.4 system-ui,sans-serif!important
+ }
+ body.dd-paid-receipt > :not(main),
+ body.dd-paid-receipt main > :not(#success),
+ body.dd-paid-receipt #success :is(button,a,#confirmationNext,#copyStatus,.confirmation-check,.payment-dot,.phone-tile){
+  display:none!important
+ }
+ body.dd-paid-receipt main,body.dd-paid-receipt #success{
+  display:block!important;
+  position:static!important;
+  width:auto!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:0!important
+ }
+ body.dd-paid-receipt #success *{
+  color:#111!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  text-shadow:none!important;
+  overflow-wrap:anywhere
+ }
+ body.dd-paid-receipt #success .confirmation-hero{
+  margin:0 0 14pt!important;
+  padding:0 0 12pt!important;
+  text-align:left!important;
+  border:0!important;
+  border-bottom:1px solid #b5b5b5!important;
+  break-inside:avoid
+ }
+ body.dd-paid-receipt #success .eyebrow{font-size:9pt!important;letter-spacing:.05em!important}
+ body.dd-paid-receipt #confirmationTitle{font-size:24pt!important;margin:4pt 0!important}
+ body.dd-paid-receipt #success .confirmation-grid{display:block!important}
+ body.dd-paid-receipt #success .panel{
+  margin:0 0 12pt!important;
+  padding:10pt 12pt!important;
+  border:1px solid #b5b5b5!important;
+  border-radius:0!important
+ }
+ body.dd-paid-receipt #success :is(.reference-row,.summary-line,.confirmation-contact,.confirmed-item){
+  break-inside:avoid;
+  page-break-inside:avoid
+ }
+ body.dd-paid-receipt #success .confirmed-item{display:block!important;padding:7pt 0!important}
+ body.dd-paid-receipt #success aside > p{display:none!important}
+}

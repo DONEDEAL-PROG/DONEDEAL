@@ -211,6 +211,10 @@ function renderConfirmation(result,customer){
  $('confirmedAddressTitle').textContent=delivery?'Delivery address':'Store pickup';$('confirmedAddress').replaceChildren();
  for(const value of delivery?[customer.address,`${customer.city}, ${customer.province} ${customer.postal}`]:['Pickup time and location to be confirmed.'])$('confirmedAddress').append(node('p',null,value));
  if(result.paid){
+  document.body.classList.add('dd-paid-receipt');
+  const printReceipt=$('printReceipt');
+  printReceipt.hidden=false;
+  printReceipt.onclick=()=>window.print();
   $('confirmationTitle').firstChild.textContent='Order Confirmed';
   $('confirmationLead').textContent='Your payment went through. We’ll contact you when your gadgets are ready for pickup.';
   document.querySelector('.order-badge').textContent='Paid with QR Ph';
