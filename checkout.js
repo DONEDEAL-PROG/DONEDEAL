@@ -189,6 +189,66 @@ function recordOrder(result,customer,writeReceipt){
  }catch{}
 }
 
+function receiptMarkup(result,customer,items,logoUrl){
+ const escape=value=>String(value??'').replace(/[&<>"']/g,character=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character]));
+ const paidAt=new Date(String(result.paid_at).replace(' ','T')+'Z');
+ const stamp=Number.isNaN(paidAt.valueOf())?'':new Intl.DateTimeFormat('en-PH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Manila'}).format(paidAt);
+ const rows=items.map(item=>{
+  const specs=[...new Set([item.variant,item.color,item.storage].filter(Boolean))].join(' · ');
+  return `<tr><td><strong>${escape(item.name)}</strong>${specs?`<br><small>${escape(specs)}</small>`:''}</td><td>${escape(item.quantity)}</td><td>${escape(money(item.subtotal))}</td></tr>`;
+ }).join('');
+ const subtotal=items.reduce((sum,item)=>sum+item.subtotal,0);
+ return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>DoneDeal payment receipt</title><style>
+ @page{size:auto;margin:12mm}
+ *{box-sizing:border-box}
+ body{margin:0;color:#241b24;font:9pt/1.3 system-ui,sans-serif;overflow-wrap:anywhere}
+ header{display:flex;align-items:center;justify-content:space-between;gap:12pt;border-bottom:2pt solid #852651;padding-bottom:8pt}
+ .brand{display:flex;align-items:center;gap:8pt}
+ .brand img{width:30pt;height:30pt;object-fit:contain}
+ .brand strong{display:block;font-size:15pt;letter-spacing:.035em}
+ small{font-size:8pt;color:#635361}
+ h1{font-size:17pt;margin:0;text-align:right}
+ h2{font-size:10pt;margin:0 0 3pt}
+ .meta{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8pt;padding:8pt 0;border-bottom:1px solid #cfbeca}
+ .meta strong{display:block}
+ table{width:100%;border-collapse:collapse;margin:8pt 0 0;table-layout:fixed}
+ thead{display:table-header-group}
+ tr{break-inside:avoid}
+ th,td{padding:3pt 4pt;border-bottom:1px solid #ddd2da;text-align:left;vertical-align:top}
+ th:nth-child(2),td:nth-child(2){width:9%;text-align:center}
+ th:last-child,td:last-child{width:23%;text-align:right}
+ .total{max-width:220pt;margin:7pt 0 0 auto;break-inside:avoid}
+ .total div{display:flex;justify-content:space-between;gap:6pt;padding:2pt 0}
+ .total div:last-child{margin-top:3pt;padding-top:5pt;border-top:1px solid #852651;color:#852651;font-size:12pt;font-weight:700}
+ .details{display:grid;grid-template-columns:1.2fr 1fr;gap:12pt;margin-top:10pt;padding-top:7pt;border-top:1px solid #cfbeca;break-inside:avoid}
+ .details p{margin:2pt 0}
+ </style></head><body>
+ <header><div class="brand"><img src="${escape(logoUrl)}" alt=""><div><strong>DONEDEAL</strong><small>Gadgets &amp; Supplies</small></div></div><h1>Payment receipt</h1></header>
+ <div class="meta"><div><small>Order reference</small><strong>${escape(result.order_id)}</strong></div><div><small>Payment method</small><strong>QR Ph · Paid</strong></div><div><small>Payment date (PHT)</small><strong>${escape(stamp||'—')}</strong></div></div>
+ <table><thead><tr><th scope="col">Gadget</th><th scope="col">Qty</th><th scope="col">Amount</th></tr></thead><tbody>${rows}</tbody></table>
+ <div class="total"><div><span>Subtotal</span><span>${escape(money(subtotal))}</span></div>${result.discount>0?`<div><span>Discount</span><span>−${escape(money(result.discount))}</span></div>`:''}<div><span>Total paid</span><span>${escape(money(result.total))}</span></div></div>
+ <div class="details"><section><h2>Customer</h2><p>${escape(customer.name)}</p><p>${escape(customer.email)}</p><p>${escape(customer.phone)}</p></section><section><h2>Store pickup</h2><p>DoneDeal will confirm your pickup time and location.</p></section></div>
+ </body></html>`;
+}
+function printPaidReceipt(result,customer,items){
+ const previous=document.getElementById('paidReceiptPrintFrame');
+ if(previous)return;
+ const frame=document.createElement('iframe');
+ frame.id='paidReceiptPrintFrame';
+ frame.title='DoneDeal receipt print document';
+ frame.setAttribute('aria-hidden','true');
+ frame.tabIndex=-1;
+ frame.style.cssText='position:fixed;left:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none';
+ frame.onload=()=>{
+  const printer=frame.contentWindow;
+  if(!printer){frame.remove();return}
+  printer.addEventListener('afterprint',()=>frame.remove(),{once:true});
+  try{printer.print()}catch{frame.remove()}
+ };
+ frame.srcdoc=receiptMarkup(result,customer,items,new URL('/mark-light-compact.webp',location.origin).href);
+ document.body.append(frame);
+}
+
 function renderConfirmation(result,customer){
  const delivery=!result.paid&&fulfillment()==='delivery';
  document.querySelector('.intro').hidden=true;
@@ -211,10 +271,9 @@ function renderConfirmation(result,customer){
  $('confirmedAddressTitle').textContent=delivery?'Delivery address':'Store pickup';$('confirmedAddress').replaceChildren();
  for(const value of delivery?[customer.address,`${customer.city}, ${customer.province} ${customer.postal}`]:['Pickup time and location to be confirmed.'])$('confirmedAddress').append(node('p',null,value));
  if(result.paid){
-  document.body.classList.add('dd-paid-receipt');
   const printReceipt=$('printReceipt');
   printReceipt.hidden=false;
-  printReceipt.onclick=()=>window.print();
+  printReceipt.onclick=()=>printPaidReceipt(result,customer,quote.items);
   $('confirmationTitle').firstChild.textContent='Order Confirmed';
   $('confirmationLead').textContent='Your payment went through. We’ll contact you when your gadgets are ready for pickup.';
   document.querySelector('.order-badge').textContent='Paid with QR Ph';
