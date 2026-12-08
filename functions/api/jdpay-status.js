@@ -1,5 +1,25 @@
+import {onRequestGet as getSession} from './vip/session.js';
 import {err,json} from './_shared.js';
 import {amountMatches,gatewayRequest,qrphEnabled,settle} from './_jdpay.js';
+
+async function paidReceipt(request,env,id) {
+ const response = await getSession({request,env});
+ if (!response.ok) return null;
+ const session = await response.json();
+ if (!session.authenticated || !session.customer?.id) return null;
+ const row = await env.DB.prepare(`SELECT o.customer_json,o.items_json,o.total_centavos,o.paid_at
+  FROM store_orders o JOIN dd_customer_order_links l ON l.order_id=o.id
+  JOIN store_order_meta m ON m.order_id=o.id
+  WHERE o.id=? AND l.customer_id=? AND m.payment_status='paid' AND o.paid_at IS NOT NULL`)
+  .bind(id,session.customer.id).first();
+ if (!row) return null;
+ const customer = JSON.parse(row.customer_json);
+ const items = JSON.parse(row.items_json).map(({sku,name,variant,color,storage,quantity,amount,subtotal})=>({
+  sku,name,variant,color,storage,quantity,amount,subtotal
+ }));
+ return {customer:{name:customer.name,email:customer.email,phone:customer.phone},
+  items,total_centavos:row.total_centavos,paid_at:row.paid_at};
+}
 
 export async function onRequestGet({request,env}) {
  const url = new URL(request.url);
@@ -24,5 +44,6 @@ export async function onRequestGet({request,env}) {
    order = await env.DB.prepare('SELECT * FROM store_jdpay_payments WHERE order_id=?').bind(id).first();
   }
  }
- return json({status:order.state,payment_url:order.state==='pending'?order.payment_url:null,qr_image_url:order.state==='pending'?order.qr_image_url??null:null,...(diagnose&&diagnostic?{diagnostic}:{})});
+ const receipt = order.state==='paid' ? await paidReceipt(request,env,id).catch(()=>null) : null;
+ return json({status:order.state,...(receipt?{receipt}:{}),payment_url:order.state==='pending'?order.payment_url:null,qr_image_url:order.state==='pending'?order.qr_image_url??null:null,...(diagnose&&diagnostic?{diagnostic}:{})});
 }
