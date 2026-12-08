@@ -1,4 +1,4 @@
-import {amountMatches,gatewayRequest,paymentUrl,qrphEnabled} from './_jdpay.js';
+import {amountMatches,gatewayRequest,paymentUrls,qrphEnabled} from './_jdpay.js';
 import {onRequestGet as getSession,token as customerToken} from './vip/session.js';
 import {vipEnabled,vipVouchersEnabled} from './_vip-feature-gate.js';
 import {json,err,priceCart,sameOrigin} from './_shared.js';
@@ -77,9 +77,9 @@ export async function onRequestPost({request,env}){
    try {
     const deposit=await gatewayRequest(env,'transfer',{payment_type:'1',amount:(net/100).toFixed(2),order_id:id,
      bank_code:'qrph',callback_url:origin+'/api/jdpay-callback',return_url:origin+statusPath});
-    const url=deposit?.status==='1'&&deposit.order_id===id&&amountMatches(deposit.amount,net)?paymentUrl(deposit):null;
-    if(url)await env.DB.prepare("UPDATE store_jdpay_payments SET payment_url=? WHERE order_id=? AND state='pending'").bind(url,id).run();
-    if(!url)console.warn('JDPay transfer returned no usable payment link',{order_id:id});
+    const url=deposit?.status==='1'&&deposit.order_id===id&&amountMatches(deposit.amount,net)?paymentUrls(deposit):null;
+    if(url?.hosted)await env.DB.prepare("UPDATE store_jdpay_payments SET payment_url=?,qr_image_url=? WHERE order_id=? AND state='pending'").bind(url.hosted,url.qr,id).run();
+    if(!url?.hosted)console.warn('JDPay transfer returned no usable payment link',{order_id:id});
    }catch(error){
     console.warn('JDPay transfer could not be completed',{order_id:id,...(error.gatewayDiagnostic??{code:error.name==='TimeoutError'?'TIMEOUT':'REQUEST_ERROR'})});
    }

@@ -46,8 +46,8 @@ export async function gatewayRequest(env, endpoint, fields) {
  return result;
 }
 
-export function paymentUrl(result) {
- for (const value of [result.redirect_url, result.qrcode_url, result.gcash_qr_url]) {
+function httpsUrl(...values) {
+ for (const value of values) {
   if (typeof value !== 'string' || !value) continue;
   try {
    const url = new URL(value);
@@ -55,6 +55,13 @@ export function paymentUrl(result) {
   } catch {}
  }
  return null;
+}
+
+export function paymentUrls(result) {
+ return {
+  hosted: httpsUrl(result.redirect_url, result.qrcode_url, result.gcash_qr_url),
+  qr: httpsUrl(result.qrcode_url, result.gcash_qr_url)
+ };
 }
 
 export async function settle(db, order, status) {

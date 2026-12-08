@@ -24,5 +24,5 @@ export async function onRequestGet({request,env}) {
    order = await env.DB.prepare('SELECT * FROM store_jdpay_payments WHERE order_id=?').bind(id).first();
   }
  }
- return json({status:order.state,payment_url:order.state==='pending'?order.payment_url:null,...(diagnose&&diagnostic?{diagnostic}:{})});
+ return json({status:order.state,payment_url:order.state==='pending'?order.payment_url:null,qr_image_url:order.state==='pending'?order.qr_image_url??null:null,...(diagnose&&diagnostic?{diagnostic}:{})});
 }
