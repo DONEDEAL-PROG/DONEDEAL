@@ -154,8 +154,26 @@ if(window.DDPrivateVault.hasCheckoutDetails()){
   finally{useSaved.disabled=false}
  };
 }
-updateFulfillment();refresh();
 async function loadCatalog(){try{const r=await fetch('/api/catalog',{cache:'no-store'});if(!r.ok)throw Error('Catalog unavailable');const d=await r.json();for(const p of d.products||[])catalog.set(p.sku,p);catalogLoaded=true;if(!submitting&&!completed)renderCart()}catch{ /* Quote and order APIs remain authoritative if the photo catalog fails. */ }}
+const paidOrder=new URLSearchParams(location.search).get('paid_order');
+if(paidOrder&&/^DD-[a-f0-9-]{36}$/.test(paidOrder)){
+ const statusUrl='/payment-status.html?gateway=jdpay&order='+encodeURIComponent(paidOrder)+'&view=status';
+ try{
+  const response=await fetch('/api/jdpay-status?order='+encodeURIComponent(paidOrder),{cache:'no-store'});
+  if(!response.ok)throw Error('Order unavailable');
+  const data=await response.json();
+  if(data.status!=='paid'||!data.receipt)throw Error('Receipt unavailable');
+  const receipt=data.receipt;
+  completed=true;
+  quote={items:receipt.items,total:receipt.items.reduce((sum,item)=>sum+item.subtotal,0)};
+  await loadCatalog();
+  renderConfirmation({order_id:paidOrder,total:receipt.total_centavos,discount:Math.max(0,quote.total-receipt.total_centavos),paid:true,paid_at:receipt.paid_at},receipt.customer);
+  $('trackOrder').href='track-order.html?order='+encodeURIComponent(paidOrder);
+  showCheckoutStep(2);
+ }catch{location.replace(statusUrl)}
+ return;
+}
+updateFulfillment();refresh();
 loadCatalog();
 
 // Record only successful orders created on this browser. No sample history.
@@ -172,7 +190,7 @@ function recordOrder(result,customer,writeReceipt){
 }
 
 function renderConfirmation(result,customer){
- const delivery=fulfillment()==='delivery';
+ const delivery=!result.paid&&fulfillment()==='delivery';
  document.querySelector('.intro').hidden=true;
  $('orderReference').textContent=result.order_id||'Pending';
  $('confirmedItems').replaceChildren();
@@ -192,6 +210,19 @@ function renderConfirmation(result,customer){
  $('confirmedContact').replaceChildren();for(const value of [customer.name,customer.phone,customer.email])$('confirmedContact').append(node('p',null,value));
  $('confirmedAddressTitle').textContent=delivery?'Delivery address':'Store pickup';$('confirmedAddress').replaceChildren();
  for(const value of delivery?[customer.address,`${customer.city}, ${customer.province} ${customer.postal}`]:['Pickup time and location to be confirmed.'])$('confirmedAddress').append(node('p',null,value));
+ if(result.paid){
+  $('confirmationTitle').firstChild.textContent='Order Confirmed';
+  $('confirmationLead').textContent='Your payment went through. We’ll contact you when your gadgets are ready for pickup.';
+  document.querySelector('.order-badge').textContent='Paid with QR Ph';
+  document.querySelector('.receipt-label').textContent='PAID ORDER';
+  $('confirmedSubtotal').previousElementSibling.textContent='Total paid';
+  $('confirmedPayment').textContent='QR Ph';
+  const paidAt=new Date(String(result.paid_at).replace(' ','T')+'Z');
+  $('confirmedPayment').nextElementSibling.textContent=Number.isNaN(paidAt.valueOf())?'Payment received':
+   new Intl.DateTimeFormat('en-PH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Manila'}).format(paidAt);
+  $('nextPaymentTitle').textContent='Payment received';
+  $('nextPaymentTitle').nextElementSibling.textContent='Your payment was confirmed through QR Ph.';
+ }
  $('copyOrder').onclick=async()=>{try{await navigator.clipboard.writeText(result.order_id||'');$('copyStatus').textContent='Order reference copied.'}catch{$('copyStatus').textContent='Select and copy the order reference shown above.'}};
 }
 

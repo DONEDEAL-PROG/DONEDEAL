@@ -29,25 +29,7 @@ body.jd-pay-page #paymentCard{box-sizing:border-box;width:min(100% - 32px,560px)
 .jd-pay-page .jd-pay-shop{display:inline-block;margin:12px 0 0;color:#ff9dcb;text-underline-offset:4px}
 .jd-pay-page #jdPayRefresh:not([hidden])+.jd-pay-shop{margin-left:14px}
 .jd-pay-page #paymentCard :focus-visible{outline:2px solid #ff9dcb;outline-offset:3px}
-</style><style>
-body.jd-pay-page #paymentCard.jd-receipt-ready{width:min(100% - 32px,900px)}
-#jdPayReceipt:not([hidden]){display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;margin-bottom:18px}
-#jdPayReceipt section{min-width:0;padding:20px;border:1px solid #493b49;border-radius:16px;background:#18161d}
-#jdPayReceipt h2{margin:0 0 14px;font-size:18px;color:#fff}
-#jdPayReceipt .jd-receipt-details h2:not(:first-child){margin-top:22px}
-.jd-receipt-products{margin:0;padding:0;list-style:none}
-.jd-receipt-products li{display:grid;grid-template-columns:1fr auto;gap:14px;padding:14px 0;border-bottom:1px solid #3d333e}
-.jd-receipt-products li:first-child{padding-top:0}
-.jd-receipt-products span{display:block;margin-top:5px;font-size:13px;color:#ccbfc9}
-#jdPayReceipt dl{display:grid;grid-template-columns:1fr auto;gap:9px 14px;margin:0;font-size:14px}
-#jdPayReceipt dt{color:#ccbfc9}
-#jdPayReceipt dd{margin:0;text-align:right;color:#fff}
-#jdPayReceipt .jd-receipt-totals{margin-top:18px}
-.jd-receipt-totals :nth-last-child(-n+2){margin-top:5px;font-weight:700}
-.jd-receipt-details p{font-size:13px;line-height:1.5;color:#ccbfc9}
-.jd-receipt-track{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;background:#f687bd;color:#22111d;text-decoration:none;font-weight:700}
-@media(max-width:650px){#jdPayReceipt:not([hidden]){grid-template-columns:1fr}#jdPayReceipt section{padding:16px}}
-</style></head><body class="dd-unified-secondary"><main class="card" id="paymentCard"><span id="jdPayBadge" hidden>Checking payment</span><h1 id="paymentHeading">DoneDeal payment status</h1><p id="message" role="status">Checking your order securely…</p><p id="ref"></p><div id="jdPayReceipt" hidden></div><section id="jdPayQr" hidden><img id="jdPayQrImage" alt="QR Ph payment code for this order" referrerpolicy="no-referrer" width="256" height="256" style="display:block;max-width:100%;height:auto;background:#fff;padding:8px;border-radius:12px"><p>Scan with your QR Ph wallet, or save the image and upload it in your wallet app.</p></section><dialog id="jdPayDialog" aria-labelledby="jdPayTitle">
+</style></head><body class="dd-unified-secondary"><main class="card" id="paymentCard"><span id="jdPayBadge" hidden>Checking payment</span><h1 id="paymentHeading">DoneDeal payment status</h1><p id="message" role="status">Checking your order securely…</p><p id="ref"></p><section id="jdPayQr" hidden><img id="jdPayQrImage" alt="QR Ph payment code for this order" referrerpolicy="no-referrer" width="256" height="256" style="display:block;max-width:100%;height:auto;background:#fff;padding:8px;border-radius:12px"><p>Scan with your QR Ph wallet, or save the image and upload it in your wallet app.</p></section><dialog id="jdPayDialog" aria-labelledby="jdPayTitle">
  <header class="jd-pay-header">
   <div><h2 id="jdPayTitle">Pay with QR Ph</h2><p>Scan with your bank or e-wallet app</p></div>
   <form method="dialog"><button type="submit" class="jd-pay-close" autofocus aria-label="Close payment window">×</button></form>
@@ -57,58 +39,6 @@ body.jd-pay-page #paymentCard.jd-receipt-ready{width:min(100% - 32px,900px)}
 if(params.get('gateway')==='jdpay'){
  document.body.classList.add('jd-pay-page');
  const badge=document.getElementById('jdPayBadge');
- const receipt=document.getElementById('jdPayReceipt');
- const peso=new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP'});
- const money=cents=>peso.format(cents/100);
- function element(tag,text,className){
-  const el=document.createElement(tag);
-  if(text!==undefined)el.textContent=text;
-  if(className)el.className=className;
-  return el;
- }
- function pair(list,label,value){
-  if(value)list.append(element('dt',label),element('dd',value));
- }
- function showReceipt(data){
-  const items=element('section',undefined,'jd-receipt-items');
-  items.append(element('h2','Gadgets'));
-  const list=element('ul',undefined,'jd-receipt-products');
-  for(const item of data.items){
-   const row=element('li');
-   const description=element('div');
-   description.append(element('strong',item.name));
-   const specs=[...new Set([item.variant,item.color,item.storage].filter(Boolean))];
-   description.append(element('span',[...specs,'Qty '+item.quantity].join(' · ')));
-   row.append(description,element('strong',money(item.subtotal)));
-   list.append(row);
-  }
-  items.append(list);
-  const subtotal=data.items.reduce((sum,item)=>sum+item.subtotal,0);
-  const totals=element('dl',undefined,'jd-receipt-totals');
-  pair(totals,'Subtotal',money(subtotal));
-  if(subtotal>data.total_centavos)pair(totals,'Discount','−'+money(subtotal-data.total_centavos));
-  pair(totals,'Total paid',money(data.total_centavos));
-  items.append(totals);
-  const details=element('section',undefined,'jd-receipt-details');
-  details.append(element('h2','Customer details'));
-  const contact=element('dl');
-  pair(contact,'Name',data.customer.name);
-  pair(contact,'Email',data.customer.email);
-  pair(contact,'Phone',data.customer.phone);
-  details.append(contact,element('h2','Payment and pickup'));
-  const delivery=element('dl');
-  pair(delivery,'Payment method','QR Ph');
-  pair(delivery,'Fulfillment','Store pickup');
-  const paidAt=new Date(String(data.paid_at).replace(' ','T')+'Z');
-  if(!Number.isNaN(paidAt.valueOf()))pair(delivery,'Paid on',new Intl.DateTimeFormat('en-PH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Manila'}).format(paidAt));
-  details.append(delivery,element('p','We’ll contact you to confirm your pickup time and location.'));
-  const track=element('a','Track my order','jd-receipt-track');
-  track.href='/track-order.html?order='+encodeURIComponent(id);
-  details.append(track);
-  receipt.replaceChildren(items,details);
-  receipt.hidden=false;
-  document.getElementById('paymentCard').classList.add('jd-receipt-ready');
- }
  const heading=document.getElementById('paymentHeading');
  badge.hidden=false;
  const link=document.getElementById('jdPayLink');
@@ -150,7 +80,10 @@ if(params.get('gateway')==='jdpay'){
    badge.dataset.state=d.status;
    badge.textContent=d.status==='paid'?'Paid':d.status==='failed'?'Payment failed':'Awaiting payment';
    heading.textContent=d.status==='paid'?'Order confirmed':d.status==='failed'?'Payment unsuccessful':'Pay for your pickup order';
-   if(d.receipt)showReceipt(d.receipt);
+   if(d.receipt&&params.get('view')!=='status'){
+    location.replace('/checkout.html?paid_order='+encodeURIComponent(id));
+    return;
+   }
    if(d.status==='pending'&&d.payment_url)link.href=d.payment_url;
    else link.removeAttribute('href');
    if(qrUrl!==d.qr_image_url){
