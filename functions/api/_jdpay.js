@@ -29,11 +29,13 @@ export function amountMatches(value, cents) {
 
 export async function gatewayRequest(env, endpoint, fields) {
  const body = { merchant: env.JDPAY_MERCHANT_ID, ...fields };
- body.sign = await signature(body, env.JDPAY_MERCHANT_KEY);
- const response = await fetch(`${origin}/api/${endpoint}`, {
+ try { body.sign = await signature(body, env.JDPAY_MERCHANT_KEY); }
+ catch (error) { error.gatewayDiagnostic = {code:'SIGNING_ERROR',error_type:error.name}; throw error; }
+ let response;
+ try { response = await fetch(`${origin}/api/${endpoint}`, {
   method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body),
-  redirect: 'error', signal: AbortSignal.timeout(10000)
- });
+  redirect: 'manual', signal: AbortSignal.timeout(10000)
+ }); } catch (error) { error.gatewayDiagnostic = {code:'FETCH_ERROR',error_type:error.name}; throw error; }
  const result = await response.json().catch(() => null);
  if (!response.ok || !result) {
   const code = typeof result?.code === 'string' && /^[A-Z][A-Z_0-9]{0,49}$/.test(result.code) ? result.code : null;
