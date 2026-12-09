@@ -1,4 +1,120 @@
-<!doctype html><html lang="en"><head><script src="dd-unified-theme.js"></script><link rel="stylesheet" href="dd-unified-theme.css"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Order Status | Done Deal</title><style>body{margin:0;background:#14151b;color:#f7f7fb;font:16px system-ui;display:grid;place-items:center;min-height:100vh}.card{max-width:520px;background:#252630;border:1px solid #42434e;border-radius:22px;padding:35px;margin:20px}a{color:#fa4a90}p{color:#ccc}h1{font-size:27px}</style><link rel="stylesheet" href="dd-unified-theme.css"><link rel="stylesheet" href="dd-customer-extras.css"><link rel="stylesheet" href="/dd-mobile-app.css"><link rel="stylesheet" href="/dd-site-theme.css?v=20261117-1"></head><body class="dd-unified-secondary"><div class="card"><h1>Done Deal — Payment status</h1><p id="message">Checking your order securely…</p><p id="ref"></p><a href="shop.html">Continue shopping</a></div><script>const id=new URLSearchParams(location.search).get('order');const m=document.getElementById('message');document.getElementById('ref').textContent=id?'Order reference: '+id:'';async function check(){if(!id){m.textContent='No order reference provided.';return}try{const r=await fetch('/api/order-status?order='+encodeURIComponent(id));const d=await r.json();if(!r.ok)throw Error(d.error||'Unable to check status');if(d.status==='paid'){m.textContent='Payment confirmed. Thank you for your order!';localStorage.removeItem('doneDealCart')}else if(d.status==='pending'){m.textContent='Payment not yet confirmed. Please wait or check again shortly.'}else m.textContent='Order status: '+d.status}catch(e){m.textContent=e.message}}check();</script><a class="dd-track-float" href="/track-order.html" aria-label="Track My Order" title="Track My Order"><span aria-hidden="true">📦</span><span class="dd-track-label">Track My Order</span></a>
+<!doctype html><html lang="en"><head><script src="dd-unified-theme.js"></script><link rel="stylesheet" href="dd-unified-theme.css"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Order Status | Done Deal</title><style>body{margin:0;background:#14151b;color:#f7f7fb;font:16px system-ui;display:grid;place-items:center;min-height:100vh}.card{max-width:520px;background:#252630;border:1px solid #42434e;border-radius:22px;padding:35px;margin:20px}a{color:#fa4a90}p{color:#ccc}h1{font-size:27px}</style><link rel="stylesheet" href="dd-unified-theme.css"><link rel="stylesheet" href="dd-customer-extras.css"><link rel="stylesheet" href="/dd-mobile-app.css"><link rel="stylesheet" href="/dd-site-theme.css?v=20261117-1"><style>
+#jdPayDialog{box-sizing:border-box;width:min(94vw,620px);height:min(94dvh,900px);max-width:none;max-height:none;margin:auto;padding:0;border:1px solid #4d3c48;border-radius:24px;overflow:hidden;background:#19191f;color:#fff;box-shadow:0 28px 96px #000a}
+#jdPayDialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+#jdPayDialog::backdrop{background:rgba(10,8,14,.76);backdrop-filter:blur(5px)}
+#jdPayDialog .jd-pay-header{box-sizing:border-box;position:static;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 22px;margin:0;border:0;border-bottom:1px solid #3b303b;border-radius:0;background:#19191f;color:#fff}
+#jdPayDialog h2{font-size:20px;line-height:1.2;font-weight:700;letter-spacing:-.025em;margin:0;color:#fff}
+#jdPayDialog .jd-pay-header p{font-size:13px;line-height:1.4;margin:5px 0 0;color:#d6c7d2}
+#jdPayDialog form{margin:0}
+#jdPayDialog .jd-pay-close{display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:1px solid #51424e;border-radius:50%;background:#29232c;color:#fff;font:26px/1 system-ui;cursor:pointer}
+#jdPayDialog .jd-pay-close:hover{background:#3b2b39}
+#jdPayDialog .jd-pay-close:focus-visible{outline:2px solid #ff84b5;outline-offset:3px}
+#jdPayFrame{display:block;width:100%;height:100%;min-height:0;border:0;background:#edf0f8}
+@media(max-width:600px){
+ #jdPayDialog{width:100%;height:100dvh;border:0;border-radius:0}
+ #jdPayDialog .jd-pay-header{padding:calc(12px + env(safe-area-inset-top)) 16px 12px}
+}
+</style><style>
+body.jd-pay-page #paymentCard{box-sizing:border-box;width:min(100% - 32px,560px);max-width:none;margin:40px auto;padding:clamp(24px,5vw,40px);color:#f7f4f7;background:#201d25;border:1px solid #493b49;border-radius:24px;box-shadow:0 20px 72px #0b080d66;overflow-wrap:anywhere}
+.jd-pay-page #jdPayBadge{display:inline-flex;align-items:center;padding:6px 11px;border-radius:999px;background:#3b2b37;color:#f9cce7;font-size:13px;font-weight:650}
+.jd-pay-page #jdPayBadge[data-state="paid"]{background:#193b30;color:#b8f5d9}
+.jd-pay-page #jdPayBadge[data-state="failed"]{background:#47252e;color:#ffd1dc}
+.jd-pay-page #paymentHeading{font-size:clamp(27px,5vw,38px);line-height:1.1;letter-spacing:-.035em;margin:16px 0 10px;color:#fff}
+.jd-pay-page #message{line-height:1.55;margin:0 0 22px;color:#dfd3dd}
+.jd-pay-page #ref{margin:0 0 22px;padding:12px 14px;background:#16141a;border:1px solid #3d333e;border-radius:12px;color:#dfd3dd;font-size:13px}
+.jd-pay-page #paymentCard button,.jd-pay-page #jdPayLink{display:inline-flex;align-items:center;justify-content:center;min-height:44px;box-sizing:border-box;padding:9px 15px;border-radius:12px;border:1px solid #685064;background:#2b2330;color:#fff;font:600 14px/1.25 system-ui;text-decoration:none;cursor:pointer}
+.jd-pay-page #paymentCard button[hidden],.jd-pay-page #jdPayLink[hidden]{display:none}
+.jd-pay-page #paymentCard #jdPayReopen{background:#f687bd;color:#22111d;border-color:#f687bd}
+.jd-pay-page #paymentCard button:disabled{opacity:.55;cursor:wait}
+.jd-pay-page .jd-pay-shop{display:inline-block;margin:12px 0 0;color:#ff9dcb;text-underline-offset:4px}
+.jd-pay-page #jdPayRefresh:not([hidden])+.jd-pay-shop{margin-left:14px}
+.jd-pay-page #paymentCard :focus-visible{outline:2px solid #ff9dcb;outline-offset:3px}
+</style></head><body class="dd-unified-secondary"><main class="card" id="paymentCard"><span id="jdPayBadge" hidden>Checking payment</span><h1 id="paymentHeading">DoneDeal payment status</h1><p id="message" role="status">Checking your order securely…</p><p id="ref"></p><section id="jdPayQr" hidden><img id="jdPayQrImage" alt="QR Ph payment code for this order" referrerpolicy="no-referrer" width="256" height="256" style="display:block;max-width:100%;height:auto;background:#fff;padding:8px;border-radius:12px"><p>Scan with your QR Ph wallet, or save the image and upload it in your wallet app.</p></section><dialog id="jdPayDialog" aria-labelledby="jdPayTitle">
+ <header class="jd-pay-header">
+  <div><h2 id="jdPayTitle">Pay with QR Ph</h2><p>Scan with your bank or e-wallet app</p></div>
+  <form method="dialog"><button type="submit" class="jd-pay-close" autofocus aria-label="Close payment window">×</button></form>
+ </header>
+ <iframe id="jdPayFrame" title="Secure QR Ph payment" referrerpolicy="no-referrer" sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>
+</dialog><p><button type="button" id="jdPayReopen" hidden>Show QR Ph</button></p><p><a id="jdPayLink" hidden rel="noreferrer">Open secure payment page</a></p><button type="button" id="jdPayRefresh" hidden>Check payment status</button><a class="jd-pay-shop" href="shop.html">Continue shopping</a></main><script>const id=new URLSearchParams(location.search).get('order');const m=document.getElementById('message');document.getElementById('ref').textContent=id?'Order reference: '+id:'';async function check(){if(!id){m.textContent='No order reference provided.';return}try{const r=await fetch('/api/order-status?order='+encodeURIComponent(id));const d=await r.json();if(!r.ok)throw Error(d.error||'Unable to check status');if(d.status==='paid'){m.textContent='Payment confirmed. Thank you for your order!';localStorage.removeItem('doneDealCart')}else if(d.status==='pending'){m.textContent='Payment not yet confirmed. Please wait or check again shortly.'}else m.textContent='Order status: '+d.status}catch(e){m.textContent=e.message}}const params=new URLSearchParams(location.search);
+if(params.get('gateway')==='jdpay'){
+ document.body.classList.add('jd-pay-page');
+ const badge=document.getElementById('jdPayBadge');
+ const heading=document.getElementById('paymentHeading');
+ badge.hidden=false;
+ const link=document.getElementById('jdPayLink');
+ const refresh=document.getElementById('jdPayRefresh');
+ const qr=document.getElementById('jdPayQr');
+ const image=document.getElementById('jdPayQrImage');
+ const dialog=document.getElementById('jdPayDialog');
+ const frame=document.getElementById('jdPayFrame');
+ const reopen=document.getElementById('jdPayReopen');
+ let qrUrl, shownHostedUrl, failedQrUrl;
+ function openHosted(url){
+  if(frame.getAttribute('src')!==url)frame.src=url;
+  if(!dialog.open)dialog.showModal();
+ }
+ reopen.addEventListener('click',()=>{if(shownHostedUrl)openHosted(shownHostedUrl)});
+ function hostedFrameUrl(url){
+  try{
+   const parsed=new URL(url);
+   if(parsed.origin==='https://api.xdpay.it.com'&&parsed.pathname.startsWith('/pay/'))return parsed.href;
+  }catch{}
+  return null;
+ }
+ const showFallback=()=>{qr.hidden=true;link.hidden=!link.hasAttribute('href')};
+ image.addEventListener('load',()=>{if(qrUrl){qr.hidden=false;link.hidden=true;m.textContent='Scan the QR Ph code to pay. This page will check your payment status.'}});
+ image.addEventListener('error',()=>{
+  failedQrUrl=qrUrl;
+  showFallback();
+  const hosted=hostedFrameUrl(link.href);
+  if(hosted&&shownHostedUrl!==hosted){shownHostedUrl=hosted;reopen.hidden=false;openHosted(hosted)}
+ });
+ let timer;
+ async function checkJDPay(){
+  clearTimeout(timer);
+  refresh.disabled=true;
+  try{
+   const r=await fetch('/api/jdpay-status?order='+encodeURIComponent(id||''),{cache:'no-store'});
+   const d=await r.json();
+   if(!r.ok)throw Error(d.error||'Unable to check payment.');
+   badge.dataset.state=d.status;
+   badge.textContent=d.status==='paid'?'Paid':d.status==='failed'?'Payment failed':'Awaiting payment';
+   heading.textContent=d.status==='paid'?'Order confirmed':d.status==='failed'?'Payment unsuccessful':'Pay for your pickup order';
+   if(d.receipt&&params.get('view')!=='status'){
+    location.replace('/checkout.html?paid_order='+encodeURIComponent(id));
+    return;
+   }
+   if(d.status==='pending'&&d.payment_url)link.href=d.payment_url;
+   else link.removeAttribute('href');
+   if(qrUrl!==d.qr_image_url){
+    qrUrl=d.qr_image_url;
+    showFallback();
+    if(qrUrl)image.src=qrUrl;
+    else image.removeAttribute('src');
+   }else if(qr.hidden){showFallback()}
+   m.textContent=d.status==='paid'?'Thanks for your order. The DoneDeal team will confirm your pickup details.':
+    d.status==='failed'?'Payment failed. You can place a new order.':
+    !qr.hidden?'Scan the QR Ph code to pay. This page will check your payment status.':
+    d.payment_url?'Payment is pending. Open the secure payment page if no QR appears here.':
+    'Payment is pending and the payment link is unavailable. Keep your order reference and contact DoneDeal before placing another order.';
+   const hosted=d.status==='pending'&&(!qrUrl||qrUrl===failedQrUrl)?hostedFrameUrl(d.payment_url):null;
+   reopen.hidden=!hosted;
+   if(hosted&&shownHostedUrl!==hosted){shownHostedUrl=hosted;openHosted(hosted)}
+   if(!hosted){
+    if(dialog.open)dialog.close();
+    frame.removeAttribute('src');
+    shownHostedUrl=null;
+   }
+   refresh.hidden=d.status!=='pending';
+   if(d.status==='pending')timer=setTimeout(checkJDPay,30000);
+  }catch{
+   m.textContent='Unable to check payment right now. Try again using the button below.';
+  }finally{refresh.disabled=false}
+ }
+ refresh.hidden=false;
+ refresh.addEventListener('click',checkJDPay);
+ checkJDPay();
+}else{check()}</script><a class="dd-track-float" href="/track-order.html" aria-label="Track My Order" title="Track My Order"><span aria-hidden="true">📦</span><span class="dd-track-label">Track My Order</span></a>
 <style>
 .dd-track-float{position:fixed;right:20px;bottom:20px;z-index:99999;display:flex;align-items:center;gap:9px;padding:13px 18px;border-radius:999px;background:#ed3e7c;color:#fff;text-decoration:none;font:700 14px/1.2 system-ui,-apple-system,sans-serif;box-shadow:0 8px 26px rgba(0,0,0,.4);transition:transform .2s,background .2s}
 .dd-track-float:hover,.dd-track-float:focus-visible{background:#ff5593;transform:translateY(-2px)}
